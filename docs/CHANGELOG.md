@@ -13,6 +13,12 @@ line rather than listing every commit.
 
 ---
 
+## November 30, 2026 — Support tickets + branding save fix (dev/staging)
+
+- **Author support requests now go to a Super Admin-only ticket queue.** Help & Support → Contact support gains a Request type (Issue / Idea or enhancement / Question). Submitting creates a `SupportTicket` (new table, migration `20261130_support_tickets`, applied to Supabase before the push; anon is SELECT-only, RLS on) and still emails the chosen Support Email. They no longer land in the Messages inbox; reader messages and the marketing Contact form are unchanged, and old `[Author Support …]` messages were left where they are.
+- **Super Admin → Authors → Support Tickets:** filter by status/type, change status (Open / In progress / Resolved / Won't do), private dev notes, and one reply per ticket that is emailed to the author (reply-to = platform contact email) and shown under "My requests" on the author's Contact support tab. No threads, numbering or assignment (deliberately lean).
+- **Fix:** FREE-plan authors got "Author Left and Author Right hero layouts require a Standard or Premium plan" on every bio/profile save (the DB default is `author-right` and the form re-sends it). The gate in `api/admin/branding` now blocks only an actual layout change (e99ff9fb).
+
 ## November 24, 2026 — Sales page: "Thank & ask for feedback" follow-up (in prod)
 
 - **Authors can thank a buyer and ask for a rating from Admin → Sales.** Each completed order with a buyer email and a book or course gets a "Thank & ask for feedback" link. It opens a pre-filled, editable message (greets the buyer by first name, names the title(s), invites a quick rating, invites a reply). Send emails the buyer a "A note from {author}" email with a "Rate {title}" button per item (up to 3). Replies go to the author's contact email (fallback: account email); sent as "{author} via AuthorLoft".

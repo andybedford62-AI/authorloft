@@ -262,6 +262,7 @@ model Author {
   pages                         AuthorPage[]
   posts                         Post[]
   contactMessages               ContactMessage[]
+  supportTickets                SupportTicket[]
   subscription                  AuthorSubscription?
   discountCodes                 DiscountCode[]
   impersonationsAsSuperAdmin    ImpersonationLog[]    @relation("ImpersonationAsSuperAdmin")
@@ -1058,6 +1059,40 @@ model ContactMessage {
 
   @@index([authorId, createdAt])
   @@index([authorId, isRead])
+}
+
+// ─── Author → AuthorLoft support tickets (issues / enhancement requests) ─────
+
+enum SupportTicketType {
+  ISSUE
+  ENHANCEMENT
+  QUESTION
+}
+
+enum SupportTicketStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  WONT_DO
+}
+
+model SupportTicket {
+  id          String              @id @default(cuid())
+  authorId    String
+  type        SupportTicketType   @default(ISSUE)
+  status      SupportTicketStatus @default(OPEN)
+  subject     String
+  message     String              @db.Text
+  reply       String?             @db.Text
+  repliedAt   DateTime?
+  adminNotes  String?             @db.Text
+  resolvedAt  DateTime?
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+  author      Author              @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+  @@index([authorId, createdAt])
 }
 
 // ─── Platform-level access requests (beta invite requests) ───────────────────

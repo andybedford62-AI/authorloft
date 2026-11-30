@@ -10,6 +10,7 @@ import {
   Paintbrush,
   Mail,
   Inbox,
+  LifeBuoy,
   ShoppingBag,
   Settings,
   Users,
@@ -133,6 +134,7 @@ export const SUPER_ADMIN_GROUPS: NavGroup[] = [
     items: [
       { href: "/super-admin/authors",         label: "All Authors",     icon: Users },
       { href: "/super-admin/access-requests", label: "Access Requests", icon: Inbox },
+      { href: "/super-admin/support-tickets",  label: "Support Tickets", icon: LifeBuoy },
     ],
   },
   {

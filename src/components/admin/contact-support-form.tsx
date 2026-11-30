@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Send, Check, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -14,6 +15,8 @@ type Props = {
 
 export function ContactSupportForm({ authorName, authorEmail, supportEmails }: Props) {
   const [supportEmailId, setSupportEmailId] = useState(supportEmails[0]?.id ?? "");
+  const router = useRouter();
+  const [type,           setType]           = useState<"ISSUE" | "ENHANCEMENT" | "QUESTION">("ISSUE");
   const [subject,        setSubject]        = useState("");
   const [message,        setMessage]        = useState("");
   const [sending,        setSending]        = useState(false);
@@ -32,13 +35,14 @@ export function ContactSupportForm({ authorName, authorEmail, supportEmails }: P
       const res = await fetch("/api/admin/contact-support", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ supportEmailId: supportEmailId || null, subject, message }),
+        body: JSON.stringify({ supportEmailId: supportEmailId || null, type, subject, message }),
       });
 
       if (res.ok) {
         const data = await res.json();
         setRoutedTo(data.routedTo ?? null);
         setSent(true);
+        router.refresh(); // update "My requests" below
       } else {
         const d = await res.json().catch(() => ({}));
         setError(d.error || "Something went wrong. Please try again.");
@@ -58,7 +62,7 @@ export function ContactSupportForm({ authorName, authorEmail, supportEmails }: P
         <div className="w-12 h-12 rounded-full bg-green-100 flex items-center justify-center mx-auto mb-4">
           <Check className="h-6 w-6 text-green-600" />
         </div>
-        <h2 className="text-xl font-bold text-gray-900 mb-2">Message sent!</h2>
+        <h2 className="text-xl font-bold text-gray-900 mb-2">Request sent!</h2>
         <p className="text-gray-500 mb-1">
           We'll get back to you at <strong>{authorEmail}</strong>.
         </p>
@@ -71,7 +75,7 @@ export function ContactSupportForm({ authorName, authorEmail, supportEmails }: P
           onClick={() => { setSent(false); setSubject(""); setMessage(""); }}
           className="text-sm font-medium text-blue-600 hover:text-blue-700"
         >
-          Send another message
+          Send another request
         </button>
       </div>
     );
@@ -97,10 +101,26 @@ export function ContactSupportForm({ authorName, authorEmail, supportEmails }: P
         </div>
       </div>
 
+      <div className="space-y-1">
+        <label htmlFor="support-type" className="block text-sm font-medium text-gray-700">
+          Request type <span className="text-red-500">*</span>
+        </label>
+        <select
+          id="support-type"
+          value={type}
+          onChange={(e) => setType(e.target.value as typeof type)}
+          className={inputCls}
+        >
+          <option value="ISSUE">Something isn&apos;t working (issue)</option>
+          <option value="ENHANCEMENT">Idea or enhancement request</option>
+          <option value="QUESTION">Question</option>
+        </select>
+      </div>
+
       {supportEmails.length > 0 && (
         <div className="space-y-1">
           <label htmlFor="support-inquiry" className="block text-sm font-medium text-gray-700">
-            Inquiry type <span className="text-red-500">*</span>
+            Send to <span className="text-red-500">*</span>
           </label>
           <select
             id="support-inquiry"
@@ -133,7 +153,7 @@ export function ContactSupportForm({ authorName, authorEmail, supportEmails }: P
           type="text"
           value={subject}
           onChange={(e) => setSubject(e.target.value)}
-          placeholder="Brief summary of your question or issue"
+          placeholder="Brief summary of your issue, idea or question"
           required
           className={inputCls}
         />
@@ -148,7 +168,7 @@ export function ContactSupportForm({ authorName, authorEmail, supportEmails }: P
           value={message}
           onChange={(e) => setMessage(e.target.value)}
           rows={7}
-          placeholder="Describe your question or issue in as much detail as helpful…"
+          placeholder="Describe it in as much detail as helpful — for an issue, what you did and what you expected…"
           required
           className={`${inputCls} resize-none`}
         />
