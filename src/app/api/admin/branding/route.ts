@@ -51,10 +51,13 @@ export async function PATCH(req: NextRequest) {
   if (heroLayout && heroLayout !== "portrait") {
     const author = await prisma.author.findUnique({
       where:  { id: authorId },
-      select: { plan: { select: { tier: true } } },
+      select: { heroLayout: true, plan: { select: { tier: true } } },
     });
     const tier = author?.plan?.tier ?? "FREE";
-    if (tier === "FREE") {
+    // Only block an actual change. The DB default is "author-right" and the
+    // main Save form re-sends the current value, so FREE authors who never
+    // touched the layout would otherwise get a 403 on every bio/profile save.
+    if (tier === "FREE" && heroLayout !== author?.heroLayout) {
       return NextResponse.json(
         { error: "Author Left and Author Right hero layouts require a Standard or Premium plan." },
         { status: 403 }
