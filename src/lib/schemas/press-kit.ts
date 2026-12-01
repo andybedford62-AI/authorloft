@@ -35,8 +35,6 @@ export const pressKitSchema = z.object({
   isbnEbook:     isbn,
   qrUrl:         httpsUrl,
   qrLabel:       text(60),
-  scene:         text(300),
-  mood:          text(100),
 }).superRefine((v, ctx) => {
   const check = (label: string, value: string | null, max: PressKitLimit, path: (string | number)[]) => {
     if (value && overLimit(value, max)) {

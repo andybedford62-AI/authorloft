@@ -10,7 +10,7 @@ import { LIMITS, overLimit, wordCount, type PressKitLimit } from "@/lib/press-ki
 
 type TextKey =
   | "heading" | "tagline" | "synopsis" | "bio" | "isbnPaperback" | "isbnHardcover" | "isbnEbook"
-  | "qrUrl" | "qrLabel" | "scene" | "mood";
+  | "qrUrl" | "qrLabel";
 
 interface PressKitFormProps {
   bookId:   string;
@@ -194,11 +194,9 @@ export function PressKitForm({ bookId, saved, defaults, bookIsbn, issues }: Pres
       </section>
 
       <section className={section}>
-        <h2 className="text-base font-semibold text-gray-900">QR code and artwork</h2>
+        <h2 className="text-base font-semibold text-gray-900">QR code</h2>
         {field("qrUrl", "QR link", "Your public book page unless you change it.")}
         {field("qrLabel", "QR label")}
-        {field("scene", "Background scene", "For art prompts, e.g. a sunken wreck at night.")}
-        {field("mood", "Mood", "e.g. suspenseful")}
       </section>
 
       <div className="flex items-center gap-4">

@@ -113,8 +113,6 @@ export default async function AdminPressKitPage({
               isbnEbook:     book.pressKit?.isbnEbook     ?? "",
               qrUrl:         book.pressKit?.qrUrl         ?? "",
               qrLabel:       book.pressKit?.qrLabel       ?? "",
-              scene:         book.pressKit?.scene         ?? "",
-              mood:          book.pressKit?.mood          ?? "",
             }}
             defaults={buildPressKit(book, kit.author, null).fields}
             bookIsbn={bookPageIsbn(book)}

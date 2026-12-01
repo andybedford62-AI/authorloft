@@ -119,6 +119,8 @@ Sprint 1 shipped June 12, 2026 (see Shipped section). Open follow-ons:
 - [x] **Auto-send pre-order launch email** — opt-in toggle per book + daily cron with two-layer safety (toggle + readiness gate). *(done June 17, 2026)*
 - [ ] **Reader-facing affiliate dashboard** — referral links/stats are currently author-only (no reader accounts exist). A magic-link or email-based portal for promoters to see their own clicks/earnings is a larger lift requiring reader auth. *(large)*
 - [ ] **Affiliate payouts** — earnings accrue in `AffiliateReferral.earningsCents` but there's no payout mechanism yet (Stripe Connect transfer or manual "mark as paid"). *(medium)*
+- [ ] **Book Promo — AI art prompt** — "Copy art prompt" button that fills a background-art prompt (no text, portrait 4:5) from the book. The `scene` and `mood` columns on `BookPressKit` are kept for it; their form boxes were hidden Dec 1, 2026. Spec has the prompt text. *(small)*
+- [ ] **Book Promo — author colour palette** — let authors pick the promo's colours (gold default; Premium already has one custom accent). *(small–medium)*
 - [ ] **Media Kit PDF — sales trend chart** — current PDF shows point-in-time stats; a 6-month sales trend sparkline would need chart-to-image rendering compatible with `@react-pdf/renderer`. *(medium)*
 
 ---
