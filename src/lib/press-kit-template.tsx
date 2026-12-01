@@ -31,6 +31,30 @@ function fit(text: string, steps: [number, number][], smallest: number): number 
   return steps.find(([max]) => text.length <= max)?.[1] ?? smallest;
 }
 
+/**
+ * How much to enlarge the book column's text so a short entry still fills it.
+ * An estimate of its height at each size; the largest that fits wins.
+ */
+export function bookTextScale(f: PressKitFields, showReview: boolean): number {
+  const height = (k: number) => {
+    const lines = (text: string, size: number, width = 716) =>
+      Math.ceil((text.length * size * 0.44) / width);
+    const block = (text: string, size: number, leading: number, width?: number) =>
+      lines(text, size, width) * size * leading;
+    let h = 42;
+    if (f.tagline) h += 10 + block(f.tagline, 31 * k, 1.15);
+    h += 8;
+    for (const p of f.synopsis.split(/\n+/).filter(Boolean)) h += 8 + block(p, 25 * k, 1.22);
+    if (f.highlights.length) {
+      h += 46;
+      for (const x of f.highlights) h += 8 + block(`${x.heading} – ${x.line}`, 21 * k, 1.18, 660);
+    }
+    if (showReview && f.review) h += 87 + block(f.review.quote, 21 * k, 1.2);
+    return h;
+  };
+  return [1.6, 1.5, 1.4, 1.3, 1.2, 1.1].find((k) => height(k) <= 630) ?? 1;
+}
+
 export function PressKitFlyer({ fields: f, accent, scale, cover, photo, background, qr }: FlyerProps) {
   const u = (n: number) => n * scale;
   const box = (x: number, y: number, w: number, h: number): CSSProperties => ({
@@ -87,6 +111,7 @@ export function PressKitFlyer({ fields: f, accent, scale, cover, photo, backgrou
   const compact = details.length > 5;
   // A reader quote fills the space when there are few highlights.
   const review = f.highlights.length <= 2 ? f.review : null;
+  const k = bookTextScale(f, !!review);
 
   return (
     <div style={{
@@ -130,13 +155,13 @@ export function PressKitFlyer({ fields: f, accent, scale, cover, photo, backgrou
       </div>
 
       {/* Left column: cover, prices, QR */}
-      <div style={{ ...box(44, 256, 360, 956), ...column, alignItems: "center" }}>
-        <div style={{ display: "flex", width: u(330), height: u(480), alignItems: "center", justifyContent: "center" }}>
+      <div style={{ ...box(44, 256, 360, 956), ...column, alignItems: "center", justifyContent: "space-between" }}>
+        <div style={{ display: "flex", width: u(330), justifyContent: "center" }}>
           {/* eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text */}
           <img src={cover.src} width={cover.width * (scale / 2)} height={cover.height * (scale / 2)} style={{ border: `${u(2)}px solid rgba(255,255,255,0.35)` }} />
         </div>
         {(prices.length > 0 || f.retailers.length > 0) && (
-          <div style={{ ...column, alignItems: "center", marginTop: u(16), width: u(330) }}>
+          <div style={{ ...column, alignItems: "center", width: u(330) }}>
             {ribbon("GET YOUR COPY", 330, 24)}
             {prices.map(([label, value]) => (
               <div key={label} style={{ display: "flex", justifyContent: "space-between", width: u(270), marginTop: u(5), fontSize: u(25) }}>
@@ -150,7 +175,7 @@ export function PressKitFlyer({ fields: f, accent, scale, cover, photo, backgrou
             )}
           </div>
         )}
-        <div style={{ ...column, alignItems: "center", marginTop: u(16) }}>
+        <div style={{ ...column, alignItems: "center" }}>
           <div style={{ display: "flex", padding: u(10), background: "#ffffff" }}>
             {/* eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text */}
             <img src={qr} width={u(150)} height={u(150)} />
@@ -166,11 +191,11 @@ export function PressKitFlyer({ fields: f, accent, scale, cover, photo, backgrou
         {ribbon("THE BOOK", 240)}
         {f.tagline && (
           <div style={{ display: "flex", marginTop: u(10), fontStyle: "italic", fontWeight: 700, color: accent, lineHeight: 1.15,
-            fontSize: u(fit(f.tagline, [[55, 31], [72, 27]], 24)) }}>{f.tagline}</div>
+            fontSize: u(fit(f.tagline, [[55, 31], [72, 27]], 24) * Math.min(k, 1.2)) }}>{f.tagline}</div>
         )}
         <div style={{ ...column, marginTop: u(8) }}>
           {f.synopsis.split(/\n+/).filter(Boolean).map((p, i) => (
-            <div key={i} style={{ display: "flex", marginBottom: u(8), fontSize: u(synopsisSize), lineHeight: 1.22 }}>{p}</div>
+            <div key={i} style={{ display: "flex", marginBottom: u(8), fontSize: u(synopsisSize * k), lineHeight: 1.22 }}>{p}</div>
           ))}
         </div>
         {f.highlights.length > 0 && (
@@ -181,7 +206,7 @@ export function PressKitFlyer({ fields: f, accent, scale, cover, photo, backgrou
                 <svg width={u(16)} height={u(18)} viewBox="0 0 16 18" style={{ marginRight: u(12), marginTop: u(4) }}>
                   <polygon points="0,0 16,9 0,18 5,9" fill={accent} />
                 </svg>
-                <div style={{ display: "flex", flexWrap: "wrap", width: u(680), fontSize: u(21), lineHeight: 1.18 }}>
+                <div style={{ display: "flex", flexWrap: "wrap", width: u(680), fontSize: u(21 * k), lineHeight: 1.18 }}>
                   {words(h.heading, { fontWeight: 700, color: accent }, "h")}
                   {h.heading && h.line ? words("–", {}, "d") : null}
                   {words(h.line, {}, "l")}
@@ -193,7 +218,7 @@ export function PressKitFlyer({ fields: f, accent, scale, cover, photo, backgrou
         {review && (
           <div style={{ ...column, marginTop: u(14) }}>
             {ribbon("READER PRAISE", 300)}
-            <div style={{ display: "flex", marginTop: u(8), fontStyle: "italic", fontSize: u(21), lineHeight: 1.2 }}>
+            <div style={{ display: "flex", marginTop: u(8), fontStyle: "italic", fontSize: u(21 * k), lineHeight: 1.2 }}>
               {`“${review.quote}”`}
             </div>
             <div style={{ display: "flex", marginTop: u(4), fontSize: u(19), fontWeight: 700, color: accent }}>

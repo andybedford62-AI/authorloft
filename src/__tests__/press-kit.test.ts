@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach } from "vitest";
-import { exportBlockers, buildPressKit, fitSentences, socialHandle, plainText, type PressKitAuthor, type PressKitBook } from "@/lib/press-kit-data";
+import { exportBlockers, buildPressKit, fitSentences, bookPageIsbn, socialHandle, plainText, type PressKitAuthor, type PressKitBook } from "@/lib/press-kit-data";
 import { isPressKitPreview } from "@/lib/press-kit-access";
 import { pressKitSchema } from "@/lib/schemas/press-kit";
 
@@ -8,7 +8,7 @@ const book: PressKitBook = {
   shortDescription: null, description: "<p>When Sarah's light fails.</p>",
   coverImageUrl: null, releaseDate: null, publishedAt: new Date("2026-01-01"),
   pageCount: null, formatPrices: { EBOOK: 699, HARDBACK: 2499 },
-  isbn: null, priceCents: 0, availableFormats: [], series: null, directSaleItems: [], reviews: [],
+  isbn: null, asin: null, priceCents: 0, availableFormats: [], series: null, directSaleItems: [], reviews: [],
   genres: [], retailerLinks: [{ label: "Amazon", isActive: true }, { label: "Old", isActive: false }],
 };
 
@@ -125,5 +125,30 @@ describe("book page data", () => {
     const text = "Anthony (A.P.) Bedford served in the U.S. Air Force. " + "He dives often. ".repeat(40);
     const out = fitSentences(text.trim(), 12, 200);
     expect(out).toBe("Anthony (A.P.) Bedford served in the U.S. Air Force. He dives often.");
+  });
+});
+
+describe("automation", () => {
+  it("takes the long description when the short one is brief", () => {
+    const long = "She dives again tonight. ".repeat(15).trim();
+    const { fields } = buildPressKit({ ...book, shortDescription: "<p>Brief.</p>", description: `<p>${long}</p>` }, author, null);
+    expect(fields.synopsis).toBe(long);
+  });
+
+  it("reads a real ISBN from the Amazon ID box, but not an Amazon ID", () => {
+    expect(bookPageIsbn({ isbn: null, asin: "979-8144107129" })).toBe("979-8144107129");
+    expect(bookPageIsbn({ isbn: null, asin: "B0HFDH89VT" })).toBeNull();
+    expect(bookPageIsbn({ isbn: null, asin: "979-8144107120" })).toBeNull();
+    const { fields } = buildPressKit({ ...book, asin: "979-8144107129", availableFormats: ["PAPERBACK"] }, author, null);
+    expect(fields.isbns.paperback).toBe("979-8144107129");
+    expect(fields.isbn).toBeNull();
+  });
+
+  it("replaces characters the flyer fonts cannot draw", () => {
+    expect(plainText("<p>four\u2011thousand\u2011ton\u202ftomb</p>")).toBe("four-thousand-ton tomb");
+  });
+
+  it("refuses to save text over the limit", () => {
+    expect(pressKitSchema.safeParse({ synopsis: "word ".repeat(101) }).success).toBe(false);
   });
 });

@@ -24,6 +24,9 @@ line rather than listing every commit.
 - More book page data: tagline from a short opening line, series, ISBN, sale prices where there is no list price, and a reader review when there are few highlights.
 - Form boxes are prefilled from the book page and profile; unchanged text keeps following them.
 - Fix: a long profile bio or description is trimmed to whole sentences instead of blocking the flyer.
+- Long description used when the short one is under 80 words; ISBN also read from the Amazon ID box.
+- Live word and character counters, save blocked over the maximum, and help text for highlights.
+- Text is enlarged when there is little of it; square covers no longer leave a gap.
 
 ## December 1, 2026 — Press Kit (New), Phase 1: preview only (dev/staging)
 

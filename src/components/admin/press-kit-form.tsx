@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Loader2, Check, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { Highlight, PressKitIssue } from "@/lib/press-kit-data";
+import { LIMITS, overLimit, wordCount, type PressKitLimit } from "@/lib/press-kit-limits";
 
 type TextKey =
   | "tagline" | "synopsis" | "bio" | "isbnPaperback" | "isbnHardcover" | "isbnEbook"
@@ -18,6 +19,19 @@ interface PressKitFormProps {
   defaults: { tagline: string | null; synopsis: string; bio: string; qrUrl: string; qrLabel: string };
   bookIsbn: string | null;
   issues:   PressKitIssue[];
+}
+
+/** Live word and character count: red over the maximum, amber under the minimum. */
+function Counter({ text, limit }: { text: string; limit: PressKitLimit }) {
+  const words = wordCount(text);
+  const over = overLimit(text, limit);
+  const short = words > 0 && words < limit.min;
+  return (
+    <p className={`text-xs ${over ? "text-red-600 font-medium" : short ? "text-amber-700" : "text-gray-500"}`}>
+      {words} / {limit.maxWords} words · {text.trim().length} / {limit.maxChars} characters
+      {over ? " · Too long" : short ? ` · Aim for at least ${limit.min} words` : ""}
+    </p>
+  );
 }
 
 const inputClass =
@@ -42,8 +56,19 @@ export function PressKitForm({ bookId, saved, defaults, bookIsbn, issues }: Pres
   const [saving, setSaving]   = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
+  // Only text the author changed can block saving; untouched text is saved as blank.
+  const changed = (key: keyof typeof followed) => values[key].trim() !== followed[key].trim();
+  const tooLong = [
+    ...(["tagline", "synopsis", "bio", "qrLabel"] as const)
+      .filter((key) => changed(key) && overLimit(values[key], LIMITS[key]))
+      .map((key) => (key === "qrLabel" ? "QR label" : key)),
+    ...highlights.flatMap((h, i) =>
+      overLimit(h.heading, LIMITS.heading) || overLimit(h.line, LIMITS.line) ? [`highlight ${i + 1}`] : []),
+  ];
+
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
+    if (tooLong.length) return;
     setSaving(true);
     setMessage(null);
     try {
@@ -80,6 +105,7 @@ export function PressKitForm({ bookId, saved, defaults, bookIsbn, issues }: Pres
       <div className="space-y-1.5">
         <label htmlFor={key} className="block text-sm font-medium text-gray-700">{label}</label>
         {rows ? <textarea rows={rows} {...props} /> : <input type="text" {...props} />}
+        {key in LIMITS && <Counter text={values[key]} limit={LIMITS[key as keyof typeof LIMITS]} />}
         {hint && <p className="text-xs text-gray-400">{hint}</p>}
       </div>
     );
@@ -107,24 +133,32 @@ export function PressKitForm({ bookId, saved, defaults, bookIsbn, issues }: Pres
 
       <section className={section}>
         <h2 className="text-base font-semibold text-gray-900">Book copy</h2>
-        {field("tagline", "Tagline", "12 words or fewer. Filled from your short description's opening line, if it is short.")}
+        {field("tagline", "Tagline", "Filled from your short description's opening line, if it is short.")}
         {field("synopsis", "Synopsis", "80–90 words works best. Filled from your book page; clear it to go back to that.", 6)}
-        <fieldset className="space-y-2">
-          <legend className="text-sm font-medium text-gray-700 mb-1.5">Five highlights</legend>
+        <fieldset className="space-y-3">
+          <legend className="text-sm font-medium text-gray-700 mb-1.5">Inside the Book (highlights)</legend>
+          <div className="text-xs text-gray-600 bg-blue-50 border border-blue-100 rounded-lg p-3 space-y-1">
+            <p>Add 3–5 reasons for someone to read or cover your book. They appear as a list under “Inside the Book”. Leave them all blank to hide the list.</p>
+            <p>Think about: the hook or mystery, who it is for, themes or lessons, real-life expertise, or what makes it different.</p>
+            <p><strong>Example heading:</strong> A festive mystery</p>
+            <p><strong>Example line:</strong> Young readers follow clues to find a missing Christmas stocking.</p>
+          </div>
           {highlights.map((h, i) => (
             <div key={i} className="grid sm:grid-cols-3 gap-2">
               {(["heading", "line"] as const).map((part) => (
-                <input
-                  key={part}
-                  type="text"
-                  aria-label={`Highlight ${i + 1} ${part}`}
-                  placeholder={part === "heading" ? `Heading ${i + 1} (2–5 words)` : "One line (14 words max)"}
-                  value={h[part]}
-                  onChange={(e) =>
-                    setHighlights((rows) => rows.map((r, n) => (n === i ? { ...r, [part]: e.target.value } : r)))
-                  }
-                  className={`${inputClass} ${part === "line" ? "sm:col-span-2" : ""}`}
-                />
+                <div key={part} className={`space-y-1 ${part === "line" ? "sm:col-span-2" : ""}`}>
+                  <input
+                    type="text"
+                    aria-label={`Highlight ${i + 1} ${part}`}
+                    placeholder={part === "heading" ? `Heading ${i + 1} (2–5 words)` : "One sentence explaining it"}
+                    value={h[part]}
+                    onChange={(e) =>
+                      setHighlights((rows) => rows.map((r, n) => (n === i ? { ...r, [part]: e.target.value } : r)))
+                    }
+                    className={inputClass}
+                  />
+                  {h[part] && <Counter text={h[part]} limit={LIMITS[part]} />}
+                </div>
               ))}
             </div>
           ))}
@@ -136,7 +170,7 @@ export function PressKitForm({ bookId, saved, defaults, bookIsbn, issues }: Pres
         <h2 className="text-base font-semibold text-gray-900">ISBNs</h2>
         {bookIsbn && (
           <div className="space-y-1.5 text-xs text-gray-500">
-            <p>ISBN on the book page: {bookIsbn}. The flyer shows it as “ISBN” unless you assign it to a format:</p>
+            <p>ISBN on the book page: {bookIsbn}. It is used automatically. To label it for a format:</p>
             <div className="flex flex-wrap gap-2">
               {([["isbnPaperback", "Paperback"], ["isbnHardcover", "Hardcover"], ["isbnEbook", "Ebook"]] as const).map(([key, name]) => (
                 <button key={key} type="button" onClick={() => setValues((v) => ({ ...v, [key]: bookIsbn }))}
@@ -161,11 +195,14 @@ export function PressKitForm({ bookId, saved, defaults, bookIsbn, issues }: Pres
       </section>
 
       <div className="flex items-center gap-4">
-        <Button type="submit" disabled={saving}>
+        <Button type="submit" disabled={saving || tooLong.length > 0}>
           {saving
             ? <><Loader2 className="h-4 w-4 animate-spin mr-2" />Saving…</>
             : <><Check className="h-4 w-4 mr-2" />Save Changes</>}
         </Button>
+        {tooLong.length > 0 && (
+          <span role="alert" className="text-sm text-red-600">Shorten to save: {tooLong.join(", ")}.</span>
+        )}
         {message && (
           <span role="status" className={`text-sm ${message.ok ? "text-green-600 font-medium" : "text-red-600"}`}>
             {message.text}

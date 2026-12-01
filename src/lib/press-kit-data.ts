@@ -4,6 +4,9 @@
 import { parseFormatPrices, directSaleCardFormat, type BookFormatId } from "@/lib/book-formats";
 import { getAuthorBaseUrl } from "@/lib/site-url";
 import { formatCents } from "@/lib/utils";
+import { LIMITS, wordCount, overLimit, type PressKitLimit } from "@/lib/press-kit-limits";
+
+export { wordCount };
 
 export type Highlight = { heading: string; line: string };
 
@@ -20,7 +23,7 @@ export type PressKitBook = {
   pageCount: number | null; formatPrices: unknown;
   genres: { genre: { name: string } }[];
   retailerLinks: { label: string; isActive: boolean }[];
-  isbn: string | null; priceCents: number; availableFormats: string[];
+  isbn: string | null; asin: string | null; priceCents: number; availableFormats: string[];
   series: { name: string } | null;
   directSaleItems: {
     format: string; printBinding: string | null; priceCents: number;
@@ -55,6 +58,10 @@ export function plainText(html: string | null | undefined): string {
     .replace(/<br\s*\/?>/gi, "\n")
     .replace(/<[^>]+>/g, "")
     .replace(/&nbsp;/g, " ")
+    // Special hyphens and spaces the flyer fonts lack would print as boxes.
+    .replace(/[\u2010\u2011\u2012]/g, "-")
+    .replace(/[\u00a0\u2000-\u200a\u202f]/g, " ")
+    .replace(/[\u00ad\u200b-\u200d\ufeff]/g, "")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
     .replace(/&#39;/g, "'")
@@ -63,10 +70,6 @@ export function plainText(html: string | null | undefined): string {
     .replace(/[ \t]+\n/g, "\n")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
-}
-
-export function wordCount(s: string): number {
-  return s.split(/\s+/).filter(Boolean).length;
 }
 
 /** As many whole sentences as fit; the text unchanged if even the first one doesn't. */
@@ -92,6 +95,35 @@ function splitHook(text: string): { hook: string | null; rest: string } {
   return others.length && wordCount(first) <= 12 && first.length <= 90
     ? { hook: first, rest: others.join("\n\n") }
     : { hook: null, rest: text };
+}
+
+/** A real ISBN-10 or ISBN-13, judged by its check digit. */
+function isIsbn(value: string): boolean {
+  const s = value.replace(/[\s-]/g, "").toUpperCase();
+  const sum = (weight: (i: number) => number) =>
+    [...s].reduce((total, c, i) => total + (c === "X" ? 10 : Number(c)) * weight(i), 0);
+  if (/^97[89]\d{10}$/.test(s)) return sum((i) => (i % 2 ? 3 : 1)) % 10 === 0;
+  return /^\d{9}[\dX]$/.test(s) && sum((i) => 10 - i) % 11 === 0;
+}
+
+/** The book page's ISBN: its ISBN box, or an ISBN typed into the Amazon ID box. */
+export function bookPageIsbn(book: { isbn: string | null; asin: string | null }): string | null {
+  return book.isbn?.trim() || (book.asin && isIsbn(book.asin) ? book.asin.trim() : null);
+}
+
+/** The short description; the long one instead when that is too brief to fill the flyer. */
+function bookCopy(book: PressKitBook) {
+  const copy = (html: string | null) => {
+    const { hook, rest } = splitHook(plainText(html));
+    return { hook, rest, synopsis: fitSentences(rest, LIMITS.synopsis.maxWords, LIMITS.synopsis.maxChars) };
+  };
+  const short = copy(book.shortDescription);
+  const long = copy(book.description);
+  const useLong = wordCount(short.synopsis) < LIMITS.synopsis.min
+    && wordCount(long.synopsis) > wordCount(short.synopsis)
+    && !overLimit(long.synopsis, LIMITS.synopsis);
+  const chosen = useLong || !short.rest ? long : short;
+  return { ...chosen, hook: short.hook ?? chosen.hook, fromLong: useLong };
 }
 
 /** The list price per format; else what the book is sold for here. */
@@ -147,10 +179,10 @@ export function buildPressKit(book: PressKitBook, author: PressKitAuthor, saved:
 
   // Saved entries are used as typed. Text taken from the book or profile is
   // trimmed to whole sentences, and the form says so.
-  const { hook, rest } = splitHook(plainText(book.shortDescription) || plainText(book.description));
-  const synopsis = saved?.synopsis || fitSentences(rest, 100, 620);
+  const { hook, rest, synopsis: fromBook, fromLong } = bookCopy(book);
+  const synopsis = saved?.synopsis || fromBook;
   const profileBio = plainText(author.pressBio) || plainText(author.shortBio) || plainText(author.bio);
-  const bio = saved?.bio || fitSentences(profileBio, 60, 380);
+  const bio = saved?.bio || fitSentences(profileBio, LIMITS.bio.maxWords, LIMITS.bio.maxChars);
   const synopsisShortened = !saved?.synopsis && synopsis !== rest;
   const bioShortened = !saved?.bio && bio !== profileBio;
 
@@ -160,6 +192,12 @@ export function buildPressKit(book: PressKitBook, author: PressKitAuthor, saved:
   };
   const review = book.reviews.find((r) => r.quote.trim() && r.quote.trim().length <= 300);
   const noIsbns = !saved?.isbnPaperback && !saved?.isbnHardcover && !saved?.isbnEbook;
+  // 979-8 numbers are the ones Amazon issues for print, so with one print format
+  // there is no doubt which it belongs to.
+  const pageIsbn = noIsbns ? bookPageIsbn(book) : null;
+  const printFormats = book.availableFormats.filter((f) => f === "PAPERBACK" || f === "HARDBACK");
+  const isbnFormat = pageIsbn?.replace(/[\s-]/g, "").startsWith("9798") && printFormats.length === 1
+    ? printFormats[0] : null;
 
   const socials = ([
     ["Facebook",  author.facebookUrl],
@@ -198,10 +236,10 @@ export function buildPressKit(book: PressKitBook, author: PressKitAuthor, saved:
       ? { quote: review.quote.trim(), by: [review.reviewerName, review.source].filter(Boolean).join(", ") }
       : null,
     /** The book page's ISBN, shown only while no per-format ISBN is entered. */
-    isbn:        noIsbns ? book.isbn : null,
+    isbn:        isbnFormat ? null : pageIsbn,
     isbns: {
-      paperback: saved?.isbnPaperback ?? null,
-      hardcover: saved?.isbnHardcover ?? null,
+      paperback: saved?.isbnPaperback ?? (isbnFormat === "PAPERBACK" ? pageIsbn : null),
+      hardcover: saved?.isbnHardcover ?? (isbnFormat === "HARDBACK" ? pageIsbn : null),
       ebook:     saved?.isbnEbook ?? null,
     },
     website:     siteUrl.replace(/^https?:\/\//, ""),
@@ -220,19 +258,21 @@ export function buildPressKit(book: PressKitBook, author: PressKitAuthor, saved:
   if (!fields.coverUrl) add("Cover", "Required: add a book cover.", bookHref);
   if (!fields.photoUrl) add("Author photo", "Missing: the photo circle will be hidden.", brandHref);
   if (!fields.tagline) add("Tagline", "Missing.");
-  else if (wordCount(fields.tagline) > 12) add("Tagline", `${wordCount(fields.tagline)} words; limit is 12.`);
+  else if (wordCount(fields.tagline) > LIMITS.tagline.maxWords) add("Tagline", `${wordCount(fields.tagline)} words; maximum is ${LIMITS.tagline.maxWords}.`);
 
   const synopsisWords = wordCount(synopsis);
   if (!synopsisWords) add("Synopsis", "Missing.");
+  else if (synopsisWords < LIMITS.synopsis.min) add("Synopsis", `${synopsisWords} words; 80–90 fills the flyer best.`);
+  else if (synopsisWords > LIMITS.synopsis.maxWords) add("Synopsis", `${synopsisWords} words; maximum is ${LIMITS.synopsis.maxWords}.`);
+  else if (!saved?.synopsis && fromLong) add("Synopsis", "Taken from your long description, because the short one is brief.");
   else if (synopsisShortened) add("Synopsis", "Shortened to whole sentences from your book page. Edit it below if needed.");
-  else if (synopsisWords < 80 || synopsisWords > 90) add("Synopsis", `${synopsisWords} words; aim for 80–90.`);
 
-  if (fields.highlights.length < 5) add("Highlights", `${fields.highlights.length} of 5 entered.`);
+  if (fields.highlights.length < 3) add("Highlights", `${fields.highlights.length} entered; 3–5 works best.`);
   fields.highlights.forEach((h, i) => {
     const n = wordCount(h.heading);
-    if (n < 2 || n > 5) add(`Highlight ${i + 1}`, "Heading should be 2–5 words.");
+    if (n < LIMITS.heading.min || n > LIMITS.heading.maxWords) add(`Highlight ${i + 1}`, "Heading should be 2–5 words.");
     if (!h.line) add(`Highlight ${i + 1}`, "Add the supporting line.");
-    else if (wordCount(h.line) > 14) add(`Highlight ${i + 1}`, "Line is over 14 words.");
+    else if (wordCount(h.line) > LIMITS.line.maxWords) add(`Highlight ${i + 1}`, "Line is over 16 words.");
   });
 
   const bioWords = wordCount(bio);
@@ -245,7 +285,7 @@ export function buildPressKit(book: PressKitBook, author: PressKitAuthor, saved:
   if (!fields.publicationDate) add("Publication date", "Missing.", bookHref);
   if (!fields.genres.length) add("Genre", "Missing.", bookHref);
   if (!fields.pageCount) add("Page count", "Missing.", bookHref);
-  if (!fields.isbn && !Object.values(fields.isbns).some(Boolean)) add("ISBNs", "None entered.");
+  if (!fields.isbn && !Object.values(fields.isbns).some(Boolean)) add("ISBNs", "None on the book page.", bookHref);
   if (!fields.qrUrl.startsWith("https://")) add("QR link", "Must start with https://.");
   if (!fields.mediaEmail) add("Media email", "Add a press or contact email.", "/admin/media-kit");
   if (!socials.length) add("Social links", "None set.", brandHref);
@@ -259,20 +299,20 @@ export type PressKitFields = ReturnType<typeof buildPressKit>["fields"];
 export function exportBlockers(f: PressKitFields): string[] {
   const out: string[] = [];
   if (!f.coverUrl) out.push("Add a book cover.");
-  const limit = (label: string, value: string | null, words: number, chars: number) => {
-    if (value && (wordCount(value) > words || value.length > chars)) {
-      out.push(`Shorten the ${label} to ${words} words (${chars} characters) or fewer.`);
+  const limit = (label: string, value: string | null, max: PressKitLimit) => {
+    if (value && overLimit(value, max)) {
+      out.push(`Shorten the ${label} to ${max.maxWords} words (${max.maxChars} characters) or fewer.`);
     }
   };
-  limit("title", f.title, 12, 70);
-  limit("subtitle", f.subtitle, 22, 120);
-  limit("tagline", f.tagline, 14, 90);
-  limit("synopsis", f.synopsis, 100, 620);
-  limit("bio", f.bio, 60, 380);
+  limit("title", f.title, { min: 0, maxWords: 12, maxChars: 70 });
+  limit("subtitle", f.subtitle, { min: 0, maxWords: 22, maxChars: 120 });
+  limit("tagline", f.tagline, LIMITS.tagline);
+  limit("synopsis", f.synopsis, LIMITS.synopsis);
+  limit("bio", f.bio, LIMITS.bio);
   f.highlights.forEach((h, i) => {
-    limit(`highlight ${i + 1} heading`, h.heading, 6, 40);
-    limit(`highlight ${i + 1} line`, h.line, 16, 100);
+    limit(`highlight ${i + 1} heading`, h.heading, LIMITS.heading);
+    limit(`highlight ${i + 1} line`, h.line, LIMITS.line);
   });
-  limit("QR label", f.qrLabel, 7, 40);
+  limit("QR label", f.qrLabel, LIMITS.qrLabel);
   return out;
 }

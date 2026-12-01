@@ -20,7 +20,7 @@ export async function loadPressKit(authorId: string, bookId: string) {
       select: {
         title: true, slug: true, subtitle: true, shortDescription: true, description: true,
         coverImageUrl: true, releaseDate: true, publishedAt: true, pageCount: true,
-        formatPrices: true, isbn: true, priceCents: true, availableFormats: true,
+        formatPrices: true, isbn: true, asin: true, priceCents: true, availableFormats: true,
         series:        { select: { name: true } },
         directSaleItems: {
           select: { format: true, printBinding: true, priceCents: true, isActive: true, isReaderMagnet: true },

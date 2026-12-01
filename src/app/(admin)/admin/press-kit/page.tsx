@@ -4,7 +4,7 @@ import { Newspaper, Download } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { getAdminAuthorId } from "@/lib/admin-auth";
 import { isPressKitPreview } from "@/lib/press-kit-access";
-import { buildPressKit, exportBlockers, parseHighlights } from "@/lib/press-kit-data";
+import { bookPageIsbn, buildPressKit, exportBlockers, parseHighlights } from "@/lib/press-kit-data";
 import { loadPressKit } from "@/lib/press-kit-load";
 import { PressKitFlyerPanel } from "@/components/admin/press-kit-flyer-panel";
 import { PressKitForm } from "@/components/admin/press-kit-form";
@@ -116,7 +116,7 @@ export default async function AdminPressKitPage({
               mood:          book.pressKit?.mood          ?? "",
             }}
             defaults={buildPressKit(book, kit.author, null).fields}
-            bookIsbn={book.isbn}
+            bookIsbn={bookPageIsbn(book)}
             issues={kit.issues}
           />
         </>

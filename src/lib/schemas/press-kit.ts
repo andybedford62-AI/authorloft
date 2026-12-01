@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { cleanIdentifier } from "@/lib/book-identifiers";
+import { LIMITS, overLimit, type PressKitLimit } from "@/lib/press-kit-limits";
 
 /** Optional text: trimmed, "" → null. Max lengths are storage limits, not the flyer's word limits. */
 const text = (max: number) =>
@@ -35,6 +36,23 @@ export const pressKitSchema = z.object({
   qrLabel:       text(60),
   scene:         text(300),
   mood:          text(100),
+}).superRefine((v, ctx) => {
+  const check = (label: string, value: string | null, max: PressKitLimit, path: (string | number)[]) => {
+    if (value && overLimit(value, max)) {
+      ctx.addIssue({
+        code: "custom", path,
+        message: `${label} is too long: ${max.maxWords} words (${max.maxChars} characters) at most.`,
+      });
+    }
+  };
+  check("Tagline", v.tagline, LIMITS.tagline, ["tagline"]);
+  check("Synopsis", v.synopsis, LIMITS.synopsis, ["synopsis"]);
+  check("Bio", v.bio, LIMITS.bio, ["bio"]);
+  check("QR label", v.qrLabel, LIMITS.qrLabel, ["qrLabel"]);
+  v.highlights.forEach((h, i) => {
+    check(`Highlight ${i + 1} heading`, h.heading, LIMITS.heading, ["highlights", i, "heading"]);
+    check(`Highlight ${i + 1} line`, h.line, LIMITS.line, ["highlights", i, "line"]);
+  });
 });
 
 export type PressKitInput = z.infer<typeof pressKitSchema>;
