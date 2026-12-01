@@ -536,6 +536,7 @@ export function FeatureMatrix({ plans, defaultAiUsageCap = 20 }: FeatureMatrixPr
               { name: "Author Mobile App", desc: "Native iOS / Android app for managing your AuthorLoft from anywhere" },
               { name: "Author Social Scheduling", desc: "Connect your own accounts and auto-publish posts on a schedule (Social Promote today generates ready-to-paste post copy, but doesn't connect accounts or publish for you)" },
               { name: "Email List Builder", desc: "Drag-and-drop signup forms and automated email sequences" },
+              { name: "Book Promo", desc: "A one-page, share-ready promo image and PDF for each book, with your cover, blurb, QR code and social links" },
               { name: "Review Monitoring", desc: "Aggregate reviews from Amazon and Goodreads" },
               { name: "Native PDF Flipbook", desc: "A smoother, mobile-friendly flipbook reader, built into the page instead of an external embed link" },
               { name: "Two-Factor Authentication", desc: "Extra account security for every plan" },

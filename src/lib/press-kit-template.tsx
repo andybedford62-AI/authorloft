@@ -11,7 +11,6 @@ import { paletteFor } from "@/lib/press-kit-palettes";
 export const FLYER_WIDTH  = 1200;
 export const FLYER_HEIGHT = 1500;
 
-export const FLYER_GOLD = "#d4a94a";
 const WHITE = "#f4f7fa";
 
 const HEAD = "Cinzel, CinzelExt";

@@ -120,7 +120,13 @@ Sprint 1 shipped June 12, 2026 (see Shipped section). Open follow-ons:
 - [ ] **Reader-facing affiliate dashboard** — referral links/stats are currently author-only (no reader accounts exist). A magic-link or email-based portal for promoters to see their own clicks/earnings is a larger lift requiring reader auth. *(large)*
 - [ ] **Affiliate payouts** — earnings accrue in `AffiliateReferral.earningsCents` but there's no payout mechanism yet (Stripe Connect transfer or manual "mark as paid"). *(medium)*
 - [ ] **Book Promo — AI art prompt** — "Copy art prompt" button that fills a background-art prompt (no text, portrait 4:5) from the book. The `scene` and `mood` columns on `BookPressKit` are kept for it; their form boxes were hidden Dec 1, 2026. Spec has the prompt text. *(small)*
-- [ ] **Book Promo — author colour palette** — let authors pick the promo's colours (gold default; Premium already has one custom accent). *(small–medium)*
+- [x] **Book Promo — colour palettes** — six presets per book (Classic Gold default, Noir Crimson, Rose & Plum, Cyan & Indigo, Emerald, Sunny Skies). *(done Dec 1, 2026)*
+- [ ] **Book Promo — open to all authors** — remove the `PRESS_KIT_PREVIEW_AUTHORS` gate (`press-kit-access.ts`), add a row to `buildFeatureRows()` + `FEATURE_MATRIX.md`, remove it from "On the Roadmap", and decide keep/replace vs the Media Kit. *(small)*
+- [ ] **Book Promo — check live domain** — QR code and website line show the author's live domain (staging shows `*.staging.authorloft.com`). *(small)*
+- [ ] **Book Promo — "Draft with AI"** — tagline and highlights drafted from the book (Premium). *(medium)*
+- [ ] **Book Promo — more palettes / author-chosen colours** — add genres on request (e.g. Historical, Horror, Cozy). *(small)*
+- [ ] **Book Promo — storage cleanup on book delete** — a deleted book's background file stays in `book-covers/<author>/press-kit/`. *(small)*
+- [ ] **Book Promo — display handle per social network** — a number-only Facebook link now shows the author's name; let authors type a handle for any network. *(small)*
 - [ ] **Media Kit PDF — sales trend chart** — current PDF shows point-in-time stats; a 6-month sales trend sparkline would need chart-to-image rendering compatible with `@react-pdf/renderer`. *(medium)*
 
 ---
