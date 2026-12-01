@@ -23,6 +23,9 @@ line rather than listing every commit.
 - Button renamed to "Open Media Kit PDF". The Media Kit itself is unchanged.
 - More book page data: tagline from a short opening line, series, ISBN, sale prices where there is no list price, and a reader review when there are few highlights.
 - Form boxes are prefilled from the book page and profile; unchanged text keeps following them.
+- Renamed to Book Promo. The heading printed on it is editable per book (up to 20 characters).
+- Replacing or removing a background now deletes the old file from storage.
+- Fixed downloads timing out on books with highlights: simpler text layout, text sized to fit, and download buttons that show progress and block repeat taps. Each highlight line now sits under its heading.
 - Fix: a long profile bio or description is trimmed to whole sentences instead of blocking the flyer.
 - Long description used when the short one is under 80 words; ISBN also read from the Amazon ID box.
 - Live word and character counters, save blocked over the maximum, and help text for highlights.

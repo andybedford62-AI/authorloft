@@ -20,6 +20,7 @@ export function PressKitFlyerPanel({ bookId, blockers, backgroundUrl, version }:
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
+  const [downloading, setDownloading] = useState<"png" | "pdf" | null>(null);
   const ready = blockers.length === 0;
 
   // Fetched (not a plain <img src>) so a failure shows its reason.
@@ -40,6 +41,29 @@ export function PressKitFlyerPanel({ bookId, blockers, backgroundUrl, version }:
     return () => { abort.abort(); if (url) URL.revokeObjectURL(url); };
   }, [base, ready, version]);
 
+  // Fetched so the buttons can show progress, block repeat taps and report failures.
+  async function download(format: "png" | "pdf") {
+    setDownloading(format);
+    setError("");
+    try {
+      const res = await fetch(`${base}/export?format=${format}`);
+      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? "Download failed. Please try again.");
+      const url = URL.createObjectURL(await res.blob());
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = res.headers.get("Content-Disposition")?.match(/filename="([^"]+)"/)?.[1] ?? `book-promo.${format}`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      // Revoked later: some browsers read the file after the click returns.
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Download failed. Please try again.");
+    } finally {
+      setDownloading(null);
+    }
+  }
+
   async function changeBackground(init: RequestInit) {
     setUploading(true);
     setError("");
@@ -58,17 +82,22 @@ export function PressKitFlyerPanel({ bookId, blockers, backgroundUrl, version }:
 
   return (
     <section className="bg-white border border-gray-200 rounded-xl p-6 space-y-4 max-w-2xl">
-      <h2 className="text-base font-semibold text-gray-900">Your flyer</h2>
+      <h2 className="text-base font-semibold text-gray-900">Your promo</h2>
       <p className="text-xs text-gray-500">Save your changes below to update the preview.</p>
 
       {ready ? (
         <div className="flex flex-wrap gap-2">
-          <a href={`${base}/export?format=png`} className={`${button} bg-blue-600 border-blue-600 text-white hover:bg-blue-700`}>
-            <Download className="h-3.5 w-3.5" /> Download PNG
-          </a>
-          <a href={`${base}/export?format=pdf`} className={`${button} border-blue-200 text-blue-600 hover:bg-blue-50`}>
-            <Download className="h-3.5 w-3.5" /> Download PDF
-          </a>
+          {(["png", "pdf"] as const).map((format) => (
+            <button key={format} type="button" disabled={downloading !== null} onClick={() => download(format)}
+              className={`${button} disabled:opacity-60 ${format === "png"
+                ? "bg-blue-600 border-blue-600 text-white hover:bg-blue-700"
+                : "border-blue-200 text-blue-600 hover:bg-blue-50"}`}>
+              {downloading === format
+                ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                : <Download className="h-3.5 w-3.5" />}
+              {downloading === format ? "Preparing…" : `Download ${format.toUpperCase()}`}
+            </button>
+          ))}
         </div>
       ) : (
         <ul className="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-3 space-y-1">
@@ -110,7 +139,7 @@ export function PressKitFlyerPanel({ bookId, blockers, backgroundUrl, version }:
       )}
       {ready && preview && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={cspSafeImageSrc(preview)} alt="Press kit flyer preview" className="w-full max-w-md rounded-lg border border-gray-200" />
+        <img src={cspSafeImageSrc(preview)} alt="Book promo preview" className="w-full max-w-md rounded-lg border border-gray-200" />
       )}
     </section>
   );

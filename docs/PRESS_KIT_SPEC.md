@@ -1,5 +1,7 @@
 # AuthorLoft Press Kit Generator: Build Spec
 
+> Now named "Book Promo" in the app, with an editable printed heading (default "Book Promo", 20 characters).
+>
 > Phase 2 (Dec 1, 2026): flyer export built. Accent differs from the text below: gold by default, Premium custom colour overrides it (theme accent not used). Background upload limit is 4 MB.
 
 Dec 1, 2026 · @Andy Bedford

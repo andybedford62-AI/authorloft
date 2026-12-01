@@ -21,6 +21,7 @@ const httpsUrl = text(500).refine((v) => {
 }, "Enter a full https:// link");
 
 export const pressKitSchema = z.object({
+  heading:       text(60),
   tagline:       text(200),
   synopsis:      text(1500),
   highlights:    z.array(z.object({
@@ -45,6 +46,7 @@ export const pressKitSchema = z.object({
       });
     }
   };
+  check("Promo heading", v.heading, LIMITS.promoHeading, ["heading"]);
   check("Tagline", v.tagline, LIMITS.tagline, ["tagline"]);
   check("Synopsis", v.synopsis, LIMITS.synopsis, ["synopsis"]);
   check("Bio", v.bio, LIMITS.bio, ["bio"]);

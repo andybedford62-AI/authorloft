@@ -9,7 +9,7 @@ import { loadPressKit } from "@/lib/press-kit-load";
 import { PressKitFlyerPanel } from "@/components/admin/press-kit-flyer-panel";
 import { PressKitForm } from "@/components/admin/press-kit-form";
 
-export const metadata = { title: "Press Kit (New)" };
+export const metadata = { title: "Book Promo" };
 
 export default async function AdminPressKitPage({
   searchParams,
@@ -29,8 +29,8 @@ export default async function AdminPressKitPage({
     <div className="flex items-center gap-3">
       <Newspaper className="h-6 w-6 text-gray-500" />
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">Press Kit (New)</h1>
-        <p className="text-sm text-gray-500 mt-0.5">A one-page flyer for a single book. Your Media Kit is unchanged.</p>
+        <h1 className="text-2xl font-bold text-gray-900">Book Promo</h1>
+        <p className="text-sm text-gray-500 mt-0.5">A one-page promo for a single book, ready to share on social media.</p>
       </div>
     </div>
   );
@@ -39,7 +39,7 @@ export default async function AdminPressKitPage({
     return (
       <div className="space-y-6">
         {heading}
-        <p className="text-sm text-gray-600">The Press Kit requires a Standard plan or higher.</p>
+        <p className="text-sm text-gray-600">Book Promo requires a Standard plan or higher.</p>
       </div>
     );
   }
@@ -103,6 +103,7 @@ export default async function AdminPressKitPage({
             key={selectedId}
             bookId={selectedId}
             saved={{
+              heading:       book.pressKit?.heading       ?? "",
               tagline:       book.pressKit?.tagline       ?? "",
               synopsis:      book.pressKit?.synopsis      ?? "",
               highlights:    parseHighlights(book.pressKit?.highlights),

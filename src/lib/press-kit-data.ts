@@ -4,13 +4,14 @@
 import { parseFormatPrices, directSaleCardFormat, type BookFormatId } from "@/lib/book-formats";
 import { getAuthorBaseUrl } from "@/lib/site-url";
 import { formatCents } from "@/lib/utils";
-import { LIMITS, wordCount, overLimit, type PressKitLimit } from "@/lib/press-kit-limits";
+import { LIMITS, DEFAULT_PROMO_HEADING, wordCount, overLimit, type PressKitLimit } from "@/lib/press-kit-limits";
 
 export { wordCount };
 
 export type Highlight = { heading: string; line: string };
 
 export type PressKitOverrides = {
+  heading?: string | null;
   tagline: string | null; synopsis: string | null; highlights: unknown; bio: string | null;
   isbnPaperback: string | null; isbnHardcover: string | null; isbnEbook: string | null;
   qrUrl: string | null; qrLabel: string | null; scene: string | null; mood: string | null;
@@ -211,6 +212,7 @@ export function buildPressKit(book: PressKitBook, author: PressKitAuthor, saved:
   });
 
   const fields = {
+    heading:     saved?.heading || DEFAULT_PROMO_HEADING,
     title:       book.title,
     subtitle:    book.subtitle,
     authorName:  author.displayName || author.name,
@@ -304,6 +306,7 @@ export function exportBlockers(f: PressKitFields): string[] {
       out.push(`Shorten the ${label} to ${max.maxWords} words (${max.maxChars} characters) or fewer.`);
     }
   };
+  limit("promo heading", f.heading, LIMITS.promoHeading);
   limit("title", f.title, { min: 0, maxWords: 12, maxChars: 70 });
   limit("subtitle", f.subtitle, { min: 0, maxWords: 22, maxChars: 120 });
   limit("tagline", f.tagline, LIMITS.tagline);

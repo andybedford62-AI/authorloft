@@ -152,3 +152,15 @@ describe("automation", () => {
     expect(pressKitSchema.safeParse({ synopsis: "word ".repeat(101) }).success).toBe(false);
   });
 });
+
+describe("promo heading", () => {
+  it("defaults to Book Promo and can be changed", () => {
+    expect(buildPressKit(book, author, null).fields.heading).toBe("Book Promo");
+    expect(buildPressKit(book, author, { heading: "New Release" } as never).fields.heading).toBe("New Release");
+  });
+
+  it("is limited to 20 characters", () => {
+    expect(pressKitSchema.safeParse({ heading: "New Release" }).success).toBe(true);
+    expect(pressKitSchema.safeParse({ heading: "A heading that is far too long" }).success).toBe(false);
+  });
+});

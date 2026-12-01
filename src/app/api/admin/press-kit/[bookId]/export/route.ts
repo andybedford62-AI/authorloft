@@ -43,7 +43,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ book
       backgroundUrl: kit.book.pressKit?.backgroundImageUrl ?? null,
       scale:         format === "preview" ? 0.75 : 2,
     });
-    const name = `${kit.book.slug.replace(/[^a-z0-9-]/gi, "")}-press-kit`;
+    const name = `${kit.book.slug.replace(/[^a-z0-9-]/gi, "")}-book-promo`;
     if (format === "pdf") {
       return file(await pressKitPdf(png, kit.fields.title), "application/pdf", `attachment; filename="${name}.pdf"`);
     }
@@ -53,6 +53,6 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ book
       return NextResponse.json({ error: err.message }, { status: 422 });
     }
     console.error("[press-kit/export]", err);
-    return NextResponse.json({ error: "The flyer couldn't be created. Please try again." }, { status: 500 });
+    return NextResponse.json({ error: "The promo couldn't be created. Please try again." }, { status: 500 });
   }
 }

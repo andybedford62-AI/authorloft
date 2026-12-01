@@ -79,7 +79,7 @@ export async function pressKitPdf(png: Buffer, title: string): Promise<Buffer> {
   // JPEG keeps the PDF small enough to email.
   const data = await sharp(png).jpeg({ quality: 92 }).toBuffer();
   return renderToBuffer(
-    <Document title={`${title} — Press Kit`}>
+    <Document title={`${title} — Book Promo`}>
       <Page size={[576, 720]}>
         {/* eslint-disable-next-line jsx-a11y/alt-text */}
         <Image src={{ data, format: "jpg" }} style={{ width: 576, height: 720 }} />

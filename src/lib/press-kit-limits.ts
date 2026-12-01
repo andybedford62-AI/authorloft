@@ -8,7 +8,11 @@ export type PressKitLimit = {
   maxChars: number;
 };
 
+/** Printed at the top of the promo unless the author types their own. */
+export const DEFAULT_PROMO_HEADING = "Book Promo";
+
 export const LIMITS = {
+  promoHeading: { min: 0, maxWords: 4, maxChars: 20 },
   tagline:  { min: 0,  maxWords: 14,  maxChars: 90 },
   synopsis: { min: 80, maxWords: 100, maxChars: 620 },
   bio:      { min: 45, maxWords: 60,  maxChars: 380 },

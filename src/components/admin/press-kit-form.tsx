@@ -9,14 +9,14 @@ import type { Highlight, PressKitIssue } from "@/lib/press-kit-data";
 import { LIMITS, overLimit, wordCount, type PressKitLimit } from "@/lib/press-kit-limits";
 
 type TextKey =
-  | "tagline" | "synopsis" | "bio" | "isbnPaperback" | "isbnHardcover" | "isbnEbook"
+  | "heading" | "tagline" | "synopsis" | "bio" | "isbnPaperback" | "isbnHardcover" | "isbnEbook"
   | "qrUrl" | "qrLabel" | "scene" | "mood";
 
 interface PressKitFormProps {
   bookId:   string;
   saved:    Record<TextKey, string> & { highlights: Highlight[] };
   /** What the flyer uses when a field is left blank. */
-  defaults: { tagline: string | null; synopsis: string; bio: string; qrUrl: string; qrLabel: string };
+  defaults: { heading: string; tagline: string | null; synopsis: string; bio: string; qrUrl: string; qrLabel: string };
   bookIsbn: string | null;
   issues:   PressKitIssue[];
 }
@@ -34,6 +34,12 @@ function Counter({ text, limit }: { text: string; limit: PressKitLimit }) {
   );
 }
 
+/** The limit for a text box, if it has one. "heading" alone means a highlight's heading in LIMITS. */
+function limitFor(key: TextKey): PressKitLimit | undefined {
+  if (key === "heading") return LIMITS.promoHeading;
+  return (LIMITS as Partial<Record<TextKey, PressKitLimit>>)[key];
+}
+
 const inputClass =
   "w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500";
 
@@ -41,7 +47,7 @@ export function PressKitForm({ bookId, saved, defaults, bookIsbn, issues }: Pres
   const router = useRouter();
   // Boxes that follow the book page or profile until changed.
   const followed = {
-    tagline: defaults.tagline ?? "", synopsis: defaults.synopsis, bio: defaults.bio,
+    heading: defaults.heading, tagline: defaults.tagline ?? "", synopsis: defaults.synopsis, bio: defaults.bio,
     qrUrl: defaults.qrUrl, qrLabel: defaults.qrLabel,
   };
   const followedKeys = Object.keys(followed) as (keyof typeof followed)[];
@@ -59,9 +65,9 @@ export function PressKitForm({ bookId, saved, defaults, bookIsbn, issues }: Pres
   // Only text the author changed can block saving; untouched text is saved as blank.
   const changed = (key: keyof typeof followed) => values[key].trim() !== followed[key].trim();
   const tooLong = [
-    ...(["tagline", "synopsis", "bio", "qrLabel"] as const)
-      .filter((key) => changed(key) && overLimit(values[key], LIMITS[key]))
-      .map((key) => (key === "qrLabel" ? "QR label" : key)),
+    ...(["heading", "tagline", "synopsis", "bio", "qrLabel"] as const)
+      .filter((key) => changed(key) && overLimit(values[key], limitFor(key)!))
+      .map((key) => (key === "qrLabel" ? "QR label" : key === "heading" ? "promo heading" : key)),
     ...highlights.flatMap((h, i) =>
       overLimit(h.heading, LIMITS.heading) || overLimit(h.line, LIMITS.line) ? [`highlight ${i + 1}`] : []),
   ];
@@ -105,7 +111,7 @@ export function PressKitForm({ bookId, saved, defaults, bookIsbn, issues }: Pres
       <div className="space-y-1.5">
         <label htmlFor={key} className="block text-sm font-medium text-gray-700">{label}</label>
         {rows ? <textarea rows={rows} {...props} /> : <input type="text" {...props} />}
-        {key in LIMITS && <Counter text={values[key]} limit={LIMITS[key as keyof typeof LIMITS]} />}
+        {limitFor(key) && <Counter text={values[key]} limit={limitFor(key)!} />}
         {hint && <p className="text-xs text-gray-400">{hint}</p>}
       </div>
     );
@@ -118,7 +124,7 @@ export function PressKitForm({ bookId, saved, defaults, bookIsbn, issues }: Pres
       {issues.length > 0 && (
         <section className="bg-amber-50 border border-amber-200 rounded-xl p-4 space-y-2">
           <p className="flex items-center gap-2 text-sm font-semibold text-amber-800">
-            <AlertCircle className="h-4 w-4" /> To check before the flyer
+            <AlertCircle className="h-4 w-4" /> To check before the promo
           </p>
           <ul className="space-y-1 text-sm text-amber-800">
             {issues.map((i, n) => (
@@ -133,6 +139,7 @@ export function PressKitForm({ bookId, saved, defaults, bookIsbn, issues }: Pres
 
       <section className={section}>
         <h2 className="text-base font-semibold text-gray-900">Book copy</h2>
+        {field("heading", "Promo heading", "Printed at the top, e.g. New Release. Clear it to go back to Book Promo.")}
         {field("tagline", "Tagline", "Filled from your short description's opening line, if it is short.")}
         {field("synopsis", "Synopsis", "80–90 words works best. Filled from your book page; clear it to go back to that.", 6)}
         <fieldset className="space-y-3">

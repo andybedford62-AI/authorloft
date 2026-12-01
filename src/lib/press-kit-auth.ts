@@ -16,7 +16,7 @@ export async function authorizePressKit(params: Promise<{ bookId: string }>) {
     return { error: NextResponse.json({ error: "Not found" }, { status: 404 }) };
   }
   if (!author?.plan?.mediaKitEnabled) {
-    return { error: NextResponse.json({ error: "Press Kit requires a Standard plan or higher." }, { status: 403 }) };
+    return { error: NextResponse.json({ error: "Book Promo requires a Standard plan or higher." }, { status: 403 }) };
   }
 
   const { bookId } = await params;

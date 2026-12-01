@@ -7,6 +7,23 @@ import { enforceRateLimit } from "@/lib/api-rate-limit";
 const MAX_BYTES    = 4 * 1024 * 1024;
 const ALLOWED_MIME = ["image/jpeg", "image/png", "image/webp"];
 
+/** Removes a replaced background from storage, so old files don't pile up. */
+async function deleteOldBackground(url: string | null | undefined, authorId: string) {
+  const marker = "/storage/v1/object/public/book-covers/";
+  const path = url?.split(marker)[1];
+  if (!path?.startsWith(`${authorId}/press-kit/`) || path.includes("..")) return;
+  try {
+    const { deleteFromSupabaseStorage } = await import("@/lib/supabase-storage");
+    await deleteFromSupabaseStorage("book-covers", path);
+  } catch (err) {
+    console.warn("[press-kit/background] old file not deleted:", path, err);
+  }
+}
+
+const currentBackground = async (bookId: string) =>
+  (await prisma.bookPressKit.findUnique({ where: { bookId }, select: { backgroundImageUrl: true } }))
+    ?.backgroundImageUrl;
+
 type Ctx = { params: Promise<{ bookId: string }> };
 
 export async function POST(req: NextRequest, { params }: Ctx) {
@@ -31,11 +48,13 @@ export async function POST(req: NextRequest, { params }: Ctx) {
     const url = await uploadToSupabaseStorage(
       "book-covers", `${auth.authorId}/press-kit/${auth.bookId}-${Date.now()}.${ext}`, buffer, contentType, ONE_YEAR_CACHE,
     );
+    const previous = await currentBackground(auth.bookId);
     await prisma.bookPressKit.upsert({
       where:  { bookId: auth.bookId },
       create: { bookId: auth.bookId, backgroundImageUrl: url },
       update: { backgroundImageUrl: url },
     });
+    await deleteOldBackground(previous, auth.authorId);
     return NextResponse.json({ url });
   } catch (err) {
     console.error("[press-kit/background]", err);
@@ -47,6 +66,8 @@ export async function POST(req: NextRequest, { params }: Ctx) {
 export async function DELETE(_req: NextRequest, { params }: Ctx) {
   const auth = await authorizePressKit(params);
   if (auth.error) return auth.error;
+  const previous = await currentBackground(auth.bookId);
   await prisma.bookPressKit.updateMany({ where: { bookId: auth.bookId }, data: { backgroundImageUrl: null } });
+  await deleteOldBackground(previous, auth.authorId);
   return NextResponse.json({ url: null });
 }

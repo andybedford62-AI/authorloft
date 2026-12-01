@@ -31,11 +31,15 @@ function fit(text: string, steps: [number, number][], smallest: number): number 
   return steps.find(([max]) => text.length <= max)?.[1] ?? smallest;
 }
 
+const synopsisFontSize = (text: string) => fit(text, [[420, 25], [520, 23]], 21);
+
 /**
- * How much to enlarge the book column's text so a short entry still fills it.
- * An estimate of its height at each size; the largest that fits wins.
+ * How much to enlarge or shrink the book column's text so it fills the space
+ * without running into the author band. The column is not clipped (clipping
+ * made full-size downloads far slower), so this estimate must not run short.
  */
 export function bookTextScale(f: PressKitFields, showReview: boolean): number {
+  const synopsisSize = synopsisFontSize(f.synopsis);
   const height = (k: number) => {
     const lines = (text: string, size: number, width = 716) =>
       Math.ceil((text.length * size * 0.44) / width);
@@ -44,15 +48,17 @@ export function bookTextScale(f: PressKitFields, showReview: boolean): number {
     let h = 42;
     if (f.tagline) h += 10 + block(f.tagline, 31 * k, 1.15);
     h += 8;
-    for (const p of f.synopsis.split(/\n+/).filter(Boolean)) h += 8 + block(p, 25 * k, 1.22);
+    for (const p of f.synopsis.split(/\n+/).filter(Boolean)) h += 8 + block(p, synopsisSize * k, 1.22);
     if (f.highlights.length) {
       h += 46;
-      for (const x of f.highlights) h += 8 + block(`${x.heading} – ${x.line}`, 21 * k, 1.18, 660);
+      for (const x of f.highlights) {
+        h += 8 + block(x.heading, 21 * k, 1.18, 660) + block(x.line, 21 * k, 1.18, 660);
+      }
     }
     if (showReview && f.review) h += 87 + block(f.review.quote, 21 * k, 1.2);
     return h;
   };
-  return [1.6, 1.5, 1.4, 1.3, 1.2, 1.1].find((k) => height(k) <= 630) ?? 1;
+  return [1.6, 1.5, 1.4, 1.3, 1.2, 1.1, 1, 0.9, 0.8].find((k) => height(k) <= 630) ?? 0.75;
 }
 
 export function PressKitFlyer({ fields: f, accent, scale, cover, photo, background, qr }: FlyerProps) {
@@ -78,12 +84,6 @@ export function PressKitFlyer({ fields: f, accent, scale, cover, photo, backgrou
     <div style={{ display: "flex", width: u(width), height: u(2), background: accent, opacity: 0.8 }} />
   );
 
-  /** Word-by-word row so a bold lead-in and its line wrap together. */
-  const words = (text: string, style: CSSProperties, key: string) =>
-    text.split(/\s+/).filter(Boolean).map((w, i) => (
-      <span key={`${key}${i}`} style={{ marginRight: u(6), ...style }}>{w}</span>
-    ));
-
   const prices = ([
     ["Paperback", f.prices.paperback],
     ["Hardcover", f.prices.hardcover],
@@ -105,7 +105,7 @@ export function PressKitFlyer({ fields: f, accent, scale, cover, photo, backgrou
 
   const titleSize = fit(f.title, [[12, 108], [18, 78], [28, 52]], 44);
   const titleWraps = f.title.length > 28;
-  const synopsisSize = fit(f.synopsis, [[420, 25], [520, 23]], 21);
+  const synopsisSize = synopsisFontSize(f.synopsis);
   const bioSize = fit(f.bio, [[260, 20], [320, 18]], 17);
   const bioX = photo ? 662 : 444;
   const compact = details.length > 5;
@@ -134,7 +134,7 @@ export function PressKitFlyer({ fields: f, accent, scale, cover, photo, backgrou
       <div style={{ ...box(40, 18, 1120, 226), ...column, alignItems: "center", justifyContent: "center" }}>
         <div style={{ display: "flex", alignItems: "center" }}>
           {rule(180)}
-          <div style={{ display: "flex", margin: `0 ${u(24)}px`, fontFamily: HEAD, fontWeight: 700, fontSize: u(46), color: accent }}>PRESS KIT</div>
+          <div style={{ display: "flex", margin: `0 ${u(24)}px`, fontFamily: HEAD, fontWeight: 700, fontSize: u(46), color: accent, whiteSpace: "nowrap" }}>{f.heading.toUpperCase()}</div>
           {rule(180)}
         </div>
         <div style={{
@@ -187,7 +187,7 @@ export function PressKitFlyer({ fields: f, accent, scale, cover, photo, backgrou
       </div>
 
       {/* Right column: the book */}
-      <div style={{ ...box(444, 256, 716, 660), ...column, overflow: "hidden" }}>
+      <div style={{ ...box(444, 256, 716, 660), ...column }}>
         {ribbon("THE BOOK", 240)}
         {f.tagline && (
           <div style={{ display: "flex", marginTop: u(10), fontStyle: "italic", fontWeight: 700, color: accent, lineHeight: 1.15,
@@ -206,10 +206,10 @@ export function PressKitFlyer({ fields: f, accent, scale, cover, photo, backgrou
                 <svg width={u(16)} height={u(18)} viewBox="0 0 16 18" style={{ marginRight: u(12), marginTop: u(4) }}>
                   <polygon points="0,0 16,9 0,18 5,9" fill={accent} />
                 </svg>
-                <div style={{ display: "flex", flexWrap: "wrap", width: u(680), fontSize: u(21 * k), lineHeight: 1.18 }}>
-                  {words(h.heading, { fontWeight: 700, color: accent }, "h")}
-                  {h.heading && h.line ? words("–", {}, "d") : null}
-                  {words(h.line, {}, "l")}
+                {/* One box per text: a box per word made the full-size render time out. */}
+                <div style={{ ...column, width: u(680), fontSize: u(21 * k), lineHeight: 1.18 }}>
+                  {h.heading && <div style={{ display: "flex", fontWeight: 700, color: accent }}>{h.heading}</div>}
+                  {h.line && <div style={{ display: "flex" }}>{h.line}</div>}
                 </div>
               </div>
             ))}
@@ -231,13 +231,13 @@ export function PressKitFlyer({ fields: f, accent, scale, cover, photo, backgrou
       {/* Author band */}
       <div style={box(444, 924, 716, 2)}>{rule(716)}</div>
       {photo && (
-        <div style={{ ...box(444, 960, 200, 200), borderRadius: u(100), border: `${u(4)}px solid ${accent}`, overflow: "hidden" }}>
+        <div style={{ ...box(444, 960, 200, 200), borderRadius: u(100), border: `${u(4)}px solid ${accent}` }}>
           {/* eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text */}
           <img src={photo.src} width={u(192)} height={u(192)} style={{ borderRadius: u(96) }} />
         </div>
       )}
       {f.bio && (
-        <div style={{ ...box(bioX, 942, 944 - bioX, 280), ...column, overflow: "hidden" }}>
+        <div style={{ ...box(bioX, 942, 944 - bioX, 280), ...column }}>
           {ribbon("THE AUTHOR", 230, 21)}
           <div style={{ display: "flex", marginTop: u(8), fontStyle: "italic", fontSize: u(bioSize), lineHeight: 1.2 }}>{f.bio}</div>
         </div>
