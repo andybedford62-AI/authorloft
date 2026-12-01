@@ -11,8 +11,9 @@ import sharp from "sharp";
 import { BookOpen, Library, Mail, Tablet, type LucideIcon } from "lucide-react";
 import { accentAsTextOn } from "@/lib/color-contrast";
 import type { PressKitFields } from "@/lib/press-kit-data";
+import { paletteFor } from "@/lib/press-kit-palettes";
 import { loadFlyerImage } from "@/lib/press-kit-images";
-import { PressKitFlyer, FLYER_GOLD, FLYER_WIDTH, FLYER_HEIGHT } from "@/lib/press-kit-template";
+import { PressKitFlyer, FLYER_WIDTH, FLYER_HEIGHT } from "@/lib/press-kit-template";
 
 const FONT_FILES = [
   ["Cinzel",      "cinzel-latin",          400, "normal"], ["Cinzel",      "cinzel-latin",          700, "normal"],
@@ -75,7 +76,7 @@ export async function renderPressKitPng(opts: {
     throw new PressKitRenderError("The background image couldn't be loaded. Upload it again.");
   }
 
-  const accent = opts.customAccent ? accentAsTextOn(opts.customAccent, "#06141f") : FLYER_GOLD;
+  const accent = opts.customAccent ? accentAsTextOn(opts.customAccent, paletteFor(fields.palette).mid) : paletteFor(fields.palette).accent;
 
   const response = new ImageResponse(
     <PressKitFlyer fields={fields} accent={accent} scale={scale} cover={cover} photo={photo} background={background} qr={qr} icons={await flyerIcons(accent)} />,

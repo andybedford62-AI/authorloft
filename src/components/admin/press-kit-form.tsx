@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Loader2, Check, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { Highlight, PressKitIssue } from "@/lib/press-kit-data";
+import { PALETTES, PALETTE_KEYS, type PaletteKey } from "@/lib/press-kit-palettes";
 import { LIMITS, overLimit, wordCount, type PressKitLimit } from "@/lib/press-kit-limits";
 
 type TextKey =
@@ -14,6 +15,7 @@ type TextKey =
 
 interface PressKitFormProps {
   bookId:   string;
+  palette:  PaletteKey;
   saved:    Record<TextKey, string> & { highlights: Highlight[] };
   /** What the flyer uses when a field is left blank. */
   defaults: { heading: string; tagline: string | null; synopsis: string; bio: string; qrUrl: string; qrLabel: string };
@@ -43,7 +45,7 @@ function limitFor(key: TextKey): PressKitLimit | undefined {
 const inputClass =
   "w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500";
 
-export function PressKitForm({ bookId, saved, defaults, bookIsbn, issues }: PressKitFormProps) {
+export function PressKitForm({ bookId, palette: savedPalette, saved, defaults, bookIsbn, issues }: PressKitFormProps) {
   const router = useRouter();
   // Boxes that follow the book page or profile until changed.
   const followed = {
@@ -59,6 +61,7 @@ export function PressKitForm({ bookId, saved, defaults, bookIsbn, issues }: Pres
   const [highlights, setHighlights] = useState<Highlight[]>(
     Array.from({ length: 5 }, (_, i) => saved.highlights[i] ?? { heading: "", line: "" }),
   );
+  const [palette, setPalette] = useState<PaletteKey>(savedPalette);
   const [saving, setSaving]   = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -86,7 +89,7 @@ export function PressKitForm({ bookId, saved, defaults, bookIsbn, issues }: Pres
       const res = await fetch(`/api/admin/press-kit/${bookId}`, {
         method:  "PUT",
         headers: { "Content-Type": "application/json" },
-        body:    JSON.stringify({ ...entries, highlights }),
+        body:    JSON.stringify({ ...entries, highlights, palette }),
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(body.error ?? "Save failed");
@@ -136,6 +139,27 @@ export function PressKitForm({ bookId, saved, defaults, bookIsbn, issues }: Pres
           </ul>
         </section>
       )}
+
+      <section className={section}>
+        <h2 className="text-base font-semibold text-gray-900">Colors</h2>
+        <div role="radiogroup" aria-label="Color palette" className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+          {PALETTE_KEYS.map((key) => {
+            const p = PALETTES[key];
+            return (
+              <button key={key} type="button" role="radio" aria-checked={palette === key} onClick={() => setPalette(key)}
+                className={`text-left rounded-lg border p-2 space-y-1.5 ${palette === key ? "border-blue-600 ring-2 ring-blue-200" : "border-gray-200 hover:bg-gray-50"}`}>
+                <span className="flex h-8 rounded overflow-hidden" aria-hidden>
+                  <span className="flex-1" style={{ background: `linear-gradient(180deg, ${p.top}, ${p.bottom})` }} />
+                  <span className="w-1/3" style={{ background: p.accent }} />
+                </span>
+                <span className="block text-sm font-medium text-gray-800">{p.label}</span>
+                <span className="block text-xs text-gray-500">{p.suits}</span>
+              </button>
+            );
+          })}
+        </div>
+        <p className="text-xs text-gray-500">Save to update the preview. Premium plans can still set a custom accent color in Appearance, which replaces the palette accent.</p>
+      </section>
 
       <section className={section}>
         <h2 className="text-base font-semibold text-gray-900">Book copy</h2>

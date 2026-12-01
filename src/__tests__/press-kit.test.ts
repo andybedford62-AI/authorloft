@@ -171,3 +171,15 @@ describe("number-only Facebook profile", () => {
     expect(fields.socials.find((s) => s.network === "Facebook")?.handle).toBe(author.displayName || author.name);
   });
 });
+
+describe("palettes", () => {
+  it("defaults to classic and ignores unknown names", () => {
+    expect(buildPressKit(book, author, null).fields.palette).toBe("classic");
+    expect(buildPressKit(book, author, { palette: "romance" } as never).fields.palette).toBe("romance");
+    expect(buildPressKit(book, author, { palette: "nope" } as never).fields.palette).toBe("classic");
+  });
+  it("accepts only known palettes on save", () => {
+    expect(pressKitSchema.safeParse({ palette: "scifi" }).success).toBe(true);
+    expect(pressKitSchema.safeParse({ palette: "nope" }).success).toBe(false);
+  });
+});

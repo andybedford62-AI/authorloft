@@ -465,6 +465,7 @@ model BookPressKit {
   id                 String   @id @default(cuid())
   bookId             String   @unique
   heading            String?
+  palette            String?
   tagline            String?
   synopsis           String?  @db.Text
   highlights         Json? // [{ heading, line }], up to 5

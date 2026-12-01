@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { cleanIdentifier } from "@/lib/book-identifiers";
+import { PALETTE_KEYS } from "@/lib/press-kit-palettes";
 import { LIMITS, overLimit, type PressKitLimit } from "@/lib/press-kit-limits";
 
 /** Optional text: trimmed, "" → null. Max lengths are storage limits, not the flyer's word limits. */
@@ -22,6 +23,7 @@ const httpsUrl = text(500).refine((v) => {
 
 export const pressKitSchema = z.object({
   heading:       text(60),
+  palette:       z.enum(PALETTE_KEYS).nullish().transform((v) => v ?? null),
   tagline:       text(200),
   synopsis:      text(1500),
   highlights:    z.array(z.object({

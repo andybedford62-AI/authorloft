@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Newspaper, Download } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { getAdminAuthorId } from "@/lib/admin-auth";
+import { paletteKey } from "@/lib/press-kit-palettes";
 import { isPressKitPreview } from "@/lib/press-kit-access";
 import { bookPageIsbn, buildPressKit, exportBlockers, parseHighlights } from "@/lib/press-kit-data";
 import { loadPressKit } from "@/lib/press-kit-load";
@@ -102,6 +103,7 @@ export default async function AdminPressKitPage({
           <PressKitForm
             key={selectedId}
             bookId={selectedId}
+            palette={paletteKey(book.pressKit?.palette)}
             saved={{
               heading:       book.pressKit?.heading       ?? "",
               tagline:       book.pressKit?.tagline       ?? "",

@@ -6,11 +6,11 @@ import type { CSSProperties } from "react";
 import { siFacebook, siInstagram, siTiktok, siX, siYoutube } from "simple-icons";
 import type { PressKitFields } from "@/lib/press-kit-data";
 import type { FlyerImage } from "@/lib/press-kit-images";
+import { paletteFor } from "@/lib/press-kit-palettes";
 
 export const FLYER_WIDTH  = 1200;
 export const FLYER_HEIGHT = 1500;
 
-const NAVY  = "#06141f";
 export const FLYER_GOLD = "#d4a94a";
 const WHITE = "#f4f7fa";
 
@@ -88,6 +88,7 @@ export function PressKitFlyer({ fields: f, accent, scale, cover, photo, backgrou
     position: "absolute", left: u(x), top: u(y), width: u(w), height: u(h), display: "flex",
   });
   const column: CSSProperties = { display: "flex", flexDirection: "column" };
+  const pal = paletteFor(f.palette);
   const light = shade(accent, 0.55);
   const dark = shade(accent, -0.28);
   const metal = `linear-gradient(180deg, ${light} 0%, ${accent} 46%, ${dark} 68%, ${light} 100%)`;
@@ -109,7 +110,7 @@ export function PressKitFlyer({ fields: f, accent, scale, cover, photo, backgrou
       </svg>
       <div style={{
         display: "flex", width: u(width - 12), height: u(42), alignItems: "center", justifyContent: "center",
-        fontFamily: HEAD, fontWeight: 700, fontSize: u(size), color: NAVY, whiteSpace: "nowrap",
+        fontFamily: HEAD, fontWeight: 700, fontSize: u(size), color: pal.ink, whiteSpace: "nowrap",
       }}>{label}</div>
     </div>
   );
@@ -158,7 +159,7 @@ export function PressKitFlyer({ fields: f, accent, scale, cover, photo, backgrou
   return (
     <div style={{
       display: "flex", position: "relative", width: u(FLYER_WIDTH), height: u(FLYER_HEIGHT),
-      background: `linear-gradient(180deg, #0d3550 0%, ${NAVY} 42%, #030a11 100%)`,
+      background: `linear-gradient(180deg, ${pal.top} 0%, ${pal.mid} 42%, ${pal.bottom} 100%)`,
       color: WHITE, fontFamily: BODY,
     }}>
       {background && (
@@ -279,7 +280,7 @@ export function PressKitFlyer({ fields: f, accent, scale, cover, photo, backgrou
       <div style={box(444, 924, 716, 2)}>{rule(716)}</div>
       {photo && (
         <div style={{ ...box(444, 960, 200, 200), borderRadius: u(100), backgroundImage: metal, alignItems: "center", justifyContent: "center" }}>
-          <div style={{ display: "flex", width: u(188), height: u(188), borderRadius: u(94), background: NAVY, alignItems: "center", justifyContent: "center" }}>
+          <div style={{ display: "flex", width: u(188), height: u(188), borderRadius: u(94), background: pal.mid, alignItems: "center", justifyContent: "center" }}>
             {/* eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text */}
             <img src={photo.src} width={u(182)} height={u(182)} style={{ borderRadius: u(91) }} />
           </div>
