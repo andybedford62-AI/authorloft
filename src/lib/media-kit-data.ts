@@ -1,4 +1,16 @@
 import { prisma } from "@/lib/db";
+import { loadFlyerImage } from "@/lib/press-kit-images";
+
+/**
+ * The PDF library can't read WebP, which is what uploaded photos and covers are
+ * saved as, so they were left blank. Our own stored images are converted to JPEG
+ * here; anything else is passed through unchanged.
+ */
+async function pdfImage(url: string | null, width: number, height: number, fit: "cover" | "inside"): Promise<string | null> {
+  if (!url) return null;
+  const image = await loadFlyerImage(url, width, height, fit, "jpeg");
+  return image?.src ?? url;
+}
 
 export type MediaKitData = {
   authorName: string;
@@ -73,12 +85,18 @@ export async function getMediaKitData(authorId: string): Promise<MediaKitData> {
   const platformDomain = process.env.NEXT_PUBLIC_PLATFORM_DOMAIN || "authorloft.com";
   const siteUrl = author.customDomain ? `https://${author.customDomain}` : `https://${author.slug}.${platformDomain}`;
 
+  // Sized at about 3x the printed size, so they stay sharp.
+  const [photo, covers] = await Promise.all([
+    pdfImage(author.profileImageUrl, 270, 270, "cover"),
+    Promise.all(books.map((b) => pdfImage(b.coverImageUrl, 210, 315, "cover"))),
+  ]);
+
   return {
     authorName: author.displayName || author.name,
     pressTitle: author.pressTitle,
     pressBio: author.pressBio,
     pressContact: author.pressContact || author.contactEmail,
-    profileImageUrl: author.profileImageUrl,
+    profileImageUrl: photo,
     siteUrl,
     stats: {
       publishedBooks,
@@ -90,6 +108,6 @@ export async function getMediaKitData(authorId: string): Promise<MediaKitData> {
       totalSales,
       topGenres,
     },
-    topBooks: books,
+    topBooks: books.map((b, i) => ({ ...b, coverImageUrl: covers[i] })),
   };
 }
