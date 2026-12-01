@@ -8,6 +8,7 @@ import { createElement } from "react";
 import { Document, Page, Image, renderToBuffer } from "@react-pdf/renderer";
 import QRCode from "react-qr-code";
 import sharp from "sharp";
+import { BookOpen, Library, Mail, Tablet, type LucideIcon } from "lucide-react";
 import { accentAsTextOn } from "@/lib/color-contrast";
 import type { PressKitFields } from "@/lib/press-kit-data";
 import { loadFlyerImage } from "@/lib/press-kit-images";
@@ -27,6 +28,14 @@ async function loadFonts() {
   return Promise.all(FONT_FILES.map(async ([name, file, weight, style]) => ({
     name, weight, style, data: await readFile(path.join(dir, `${file}-${weight}-${style}.woff`)),
   })));
+}
+
+/** Line icons from lucide-react, as data URIs the renderer can draw. */
+async function flyerIcons(color: string) {
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const uri = (icon: LucideIcon) => `data:image/svg+xml;base64,${
+    Buffer.from(renderToStaticMarkup(createElement(icon, { color, size: 96, strokeWidth: 1.8 }))).toString("base64")}`;
+  return { paperback: uri(BookOpen), hardcover: uri(Library), ebook: uri(Tablet), mail: uri(Mail) };
 }
 
 async function qrDataUri(value: string): Promise<string> {
@@ -69,7 +78,7 @@ export async function renderPressKitPng(opts: {
   const accent = opts.customAccent ? accentAsTextOn(opts.customAccent, "#06141f") : FLYER_GOLD;
 
   const response = new ImageResponse(
-    <PressKitFlyer fields={fields} accent={accent} scale={scale} cover={cover} photo={photo} background={background} qr={qr} />,
+    <PressKitFlyer fields={fields} accent={accent} scale={scale} cover={cover} photo={photo} background={background} qr={qr} icons={await flyerIcons(accent)} />,
     { width: FLYER_WIDTH * scale, height: FLYER_HEIGHT * scale, fonts },
   );
   return Buffer.from(await response.arrayBuffer());

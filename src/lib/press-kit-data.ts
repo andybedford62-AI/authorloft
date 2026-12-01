@@ -163,6 +163,15 @@ export function socialHandle(url: string | null): string | null {
   }
 }
 
+function isNumericFacebook(url: string | null): boolean {
+  try {
+    const u = new URL(url ?? "");
+    return /(^|\.)facebook\.com$/.test(u.hostname) && u.pathname === "/profile.php" && !!u.searchParams.get("id");
+  } catch {
+    return false;
+  }
+}
+
 /** Store names for the flyer: button text like "Buy on Amazon" becomes "Amazon"; Goodreads isn't a store. */
 function retailerNames(links: { label: string; isActive: boolean }[]): string[] {
   const names = links
@@ -207,7 +216,9 @@ export function buildPressKit(book: PressKitBook, author: PressKitAuthor, saved:
     ["YouTube",   author.youtubeUrl],
     ["X",         author.twitterUrl],
   ] as const).flatMap(([network, url]) => {
-    const handle = socialHandle(url);
+    // A number-only Facebook profile has no handle, so the author's name stands in.
+    const handle = socialHandle(url) ??
+      (network === "Facebook" && isNumericFacebook(url) ? author.displayName || author.name : null);
     return handle ? [{ network, handle }] : [];
   });
 

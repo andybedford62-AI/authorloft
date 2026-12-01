@@ -3,6 +3,7 @@
 // the output resolution.
 
 import type { CSSProperties } from "react";
+import { siFacebook, siInstagram, siTiktok, siX, siYoutube } from "simple-icons";
 import type { PressKitFields } from "@/lib/press-kit-data";
 import type { FlyerImage } from "@/lib/press-kit-images";
 
@@ -16,6 +17,25 @@ const WHITE = "#f4f7fa";
 const HEAD = "Cinzel, CinzelExt";
 const BODY = "Garamond, GaramondExt";
 
+/** Official marks from the simple-icons library, drawn in one colour. */
+const SOCIAL_ICONS = {
+  Facebook: siFacebook, Instagram: siInstagram, TikTok: siTiktok, YouTube: siYoutube, X: siX,
+} as const;
+
+const SILVER = "linear-gradient(180deg, #ffffff 0%, #eef3f7 40%, #aab8c5 66%, #f4f8fb 100%)";
+
+/** Blends a #rrggbb colour toward white (amount > 0) or black (amount < 0). */
+export function shade(hex: string, amount: number): string {
+  const target = amount > 0 ? 255 : 0;
+  const part = (i: number) => {
+    const v = parseInt(hex.slice(i, i + 2), 16);
+    return Math.round(v + (target - v) * Math.abs(amount)).toString(16).padStart(2, "0");
+  };
+  return `#${part(1)}${part(3)}${part(5)}`;
+}
+
+export type FlyerIcons = { paperback: string; hardcover: string; ebook: string; mail: string }; // data URIs
+
 export type FlyerProps = {
   fields:     PressKitFields;
   accent:     string;
@@ -24,6 +44,7 @@ export type FlyerProps = {
   photo:      FlyerImage | null;
   background: FlyerImage | null;
   qr:         string; // data URI
+  icons:      FlyerIcons;
 };
 
 /** First size whose character budget fits the text. */
@@ -61,17 +82,30 @@ export function bookTextScale(f: PressKitFields, showReview: boolean): number {
   return [1.6, 1.5, 1.4, 1.3, 1.2, 1.1, 1, 0.9, 0.8].find((k) => height(k) <= 630) ?? 0.75;
 }
 
-export function PressKitFlyer({ fields: f, accent, scale, cover, photo, background, qr }: FlyerProps) {
+export function PressKitFlyer({ fields: f, accent, scale, cover, photo, background, qr, icons }: FlyerProps) {
   const u = (n: number) => n * scale;
   const box = (x: number, y: number, w: number, h: number): CSSProperties => ({
     position: "absolute", left: u(x), top: u(y), width: u(w), height: u(h), display: "flex",
   });
   const column: CSSProperties = { display: "flex", flexDirection: "column" };
+  const light = shade(accent, 0.55);
+  const dark = shade(accent, -0.28);
+  const metal = `linear-gradient(180deg, ${light} 0%, ${accent} 46%, ${dark} 68%, ${light} 100%)`;
+  const gradientText = (image: string): CSSProperties => ({
+    backgroundImage: image, backgroundClip: "text", color: "transparent",
+  });
 
   const ribbon = (label: string, width: number, size = 26) => (
     <div style={{ display: "flex", position: "relative", width: u(width), height: u(42), flexShrink: 0 }}>
       <svg width={u(width)} height={u(42)} viewBox={`0 0 ${width} 42`} style={{ position: "absolute", left: 0, top: 0 }}>
-        <polygon points={`0,0 ${width},0 ${width - 18},42 0,42`} fill={accent} />
+        <defs>
+          <linearGradient id="m" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor={light} />
+            <stop offset="0.5" stopColor={accent} />
+            <stop offset="1" stopColor={dark} />
+          </linearGradient>
+        </defs>
+        <polygon points={`0,0 ${width},0 ${width - 18},42 0,42`} fill="url(#m)" />
       </svg>
       <div style={{
         display: "flex", width: u(width - 12), height: u(42), alignItems: "center", justifyContent: "center",
@@ -80,15 +114,23 @@ export function PressKitFlyer({ fields: f, accent, scale, cover, photo, backgrou
     </div>
   );
 
-  const rule = (width: number) => (
-    <div style={{ display: "flex", width: u(width), height: u(2), background: accent, opacity: 0.8 }} />
+  /** A gold line that fades out at its ends. */
+  const rule = (width: number | "grow", vertical?: number) => (
+    <div style={{
+      display: "flex",
+      ...(vertical ? { width: u(2), height: u(vertical) }
+        : width === "grow" ? { flexGrow: 1, height: u(2) } : { width: u(width), height: u(2) }),
+      backgroundImage: `linear-gradient(${vertical ? 180 : 90}deg, ${accent}00 0%, ${accent} 22%, ${light} 50%, ${accent} 78%, ${accent}00 100%)`,
+    }} />
   );
 
   const prices = ([
-    ["Paperback", f.prices.paperback],
-    ["Hardcover", f.prices.hardcover],
-    ["eBook",     f.prices.ebook],
+    ["Paperback", f.prices.paperback, icons.paperback],
+    ["Hardcover", f.prices.hardcover, icons.hardcover],
+    ["eBook",     f.prices.ebook,     icons.ebook],
   ] as const).filter(([, v]) => v);
+  // Shorter handles when there are more of them, so the row stays on one line.
+  const handleMax = f.socials.length >= 5 ? 15 : f.socials.length === 4 ? 19 : 26;
 
   const details = ([
     ["Publication date", f.publicationDate?.toLocaleDateString("en-US", {
@@ -134,13 +176,13 @@ export function PressKitFlyer({ fields: f, accent, scale, cover, photo, backgrou
       <div style={{ ...box(40, 18, 1120, 226), ...column, alignItems: "center", justifyContent: "center" }}>
         <div style={{ display: "flex", alignItems: "center" }}>
           {rule(180)}
-          <div style={{ display: "flex", margin: `0 ${u(24)}px`, fontFamily: HEAD, fontWeight: 700, fontSize: u(46), color: accent, whiteSpace: "nowrap" }}>{f.heading.toUpperCase()}</div>
+          <div style={{ display: "flex", margin: `0 ${u(24)}px`, fontFamily: HEAD, fontWeight: 700, fontSize: u(46), whiteSpace: "nowrap", ...gradientText(metal) }}>{f.heading.toUpperCase()}</div>
           {rule(180)}
         </div>
         <div style={{
           display: "flex", justifyContent: "center", textAlign: "center", maxWidth: u(1120),
           fontFamily: HEAD, fontWeight: 700, fontSize: u(titleSize), lineHeight: 1.1,
-          whiteSpace: titleWraps ? "normal" : "nowrap",
+          whiteSpace: titleWraps ? "normal" : "nowrap", ...gradientText(SILVER),
         }}>
           {f.title.toUpperCase()}
         </div>
@@ -158,14 +200,16 @@ export function PressKitFlyer({ fields: f, accent, scale, cover, photo, backgrou
       <div style={{ ...box(44, 256, 360, 956), ...column, alignItems: "center", justifyContent: "space-between" }}>
         <div style={{ display: "flex", width: u(330), justifyContent: "center" }}>
           {/* eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text */}
-          <img src={cover.src} width={cover.width * (scale / 2)} height={cover.height * (scale / 2)} style={{ border: `${u(2)}px solid rgba(255,255,255,0.35)` }} />
+          <img src={cover.src} width={cover.width * (scale / 2)} height={cover.height * (scale / 2)} style={{ border: `${u(3)}px solid ${accent}` }} />
         </div>
         {(prices.length > 0 || f.retailers.length > 0) && (
           <div style={{ ...column, alignItems: "center", width: u(330) }}>
             {ribbon("GET YOUR COPY", 330, 24)}
-            {prices.map(([label, value]) => (
-              <div key={label} style={{ display: "flex", justifyContent: "space-between", width: u(270), marginTop: u(5), fontSize: u(25) }}>
-                <span>{label}</span><span style={{ fontWeight: 700 }}>{value}</span>
+            {prices.map(([label, value, icon]) => (
+              <div key={label} style={{ display: "flex", alignItems: "center", width: u(290), marginTop: u(5), fontSize: u(25) }}>
+                {/* eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text */}
+                <img src={icon} width={u(26)} height={u(26)} style={{ marginRight: u(14) }} />
+                <span style={{ flexGrow: 1 }}>{label}</span><span style={{ fontWeight: 700 }}>{value}</span>
               </div>
             ))}
             {f.retailers.length > 0 && (
@@ -228,12 +272,17 @@ export function PressKitFlyer({ fields: f, accent, scale, cover, photo, backgrou
         )}
       </div>
 
+      {/* Column divider */}
+      <div style={box(423, 270, 2, 930)}>{rule(0, 930)}</div>
+
       {/* Author band */}
       <div style={box(444, 924, 716, 2)}>{rule(716)}</div>
       {photo && (
-        <div style={{ ...box(444, 960, 200, 200), borderRadius: u(100), border: `${u(4)}px solid ${accent}` }}>
-          {/* eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text */}
-          <img src={photo.src} width={u(192)} height={u(192)} style={{ borderRadius: u(96) }} />
+        <div style={{ ...box(444, 960, 200, 200), borderRadius: u(100), backgroundImage: metal, alignItems: "center", justifyContent: "center" }}>
+          <div style={{ display: "flex", width: u(188), height: u(188), borderRadius: u(94), background: NAVY, alignItems: "center", justifyContent: "center" }}>
+            {/* eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text */}
+            <img src={photo.src} width={u(182)} height={u(182)} style={{ borderRadius: u(91) }} />
+          </div>
         </div>
       )}
       {f.bio && (
@@ -242,6 +291,7 @@ export function PressKitFlyer({ fields: f, accent, scale, cover, photo, backgrou
           <div style={{ display: "flex", marginTop: u(8), fontStyle: "italic", fontSize: u(bioSize), lineHeight: 1.2 }}>{f.bio}</div>
         </div>
       )}
+      {details.length > 0 && f.bio && <div style={box(952, 950, 2, 250)}>{rule(0, 250)}</div>}
       {details.length > 0 && (
         <div style={{ ...box(962, 942, 198, 280), ...column }}>
           {ribbon("BOOK DETAILS", 198, 16)}
@@ -257,22 +307,31 @@ export function PressKitFlyer({ fields: f, accent, scale, cover, photo, backgrou
       {/* Footer */}
       <div style={{ ...box(40, 1232, 1120, 250), ...column, alignItems: "center", justifyContent: "center" }}>
         {rule(1100)}
-        <div style={{ display: "flex", alignItems: "center", marginTop: u(22) }}>
-          <span style={{ fontFamily: HEAD, fontWeight: 700, fontSize: u(24), color: accent, marginRight: u(16) }}>AUTHOR WEBSITE:</span>
-          <span style={{ fontStyle: "italic", fontSize: u(fit(f.website, [[40, 32], [55, 26]], 21)) }}>{f.website}</span>
+        <div style={{ display: "flex", alignItems: "center", width: u(1100), marginTop: u(20) }}>
+          {rule("grow")}
+          <span style={{ fontFamily: HEAD, fontWeight: 700, fontSize: u(24), margin: `0 ${u(16)}px`, ...gradientText(metal) }}>AUTHOR WEBSITE:</span>
+          <span style={{ fontStyle: "italic", marginRight: u(16), fontSize: u(fit(f.website, [[40, 32], [55, 26]], 21)) }}>{f.website}</span>
+          {rule("grow")}
         </div>
         {f.socials.length > 0 && (
-          <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", marginTop: u(22), width: u(1100) }}>
-            {f.socials.map((s) => (
-              <div key={s.network} style={{ display: "flex", margin: `0 ${u(16)}px ${u(6)}px`, fontSize: u(22) }}>
-                <span style={{ fontWeight: 700, color: accent, marginRight: u(8) }}>{s.network}</span>
-                <span>{s.handle.length > 28 ? `${s.handle.slice(0, 27)}…` : s.handle}</span>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", marginTop: u(22), width: u(1100) }}>
+            {f.socials.map((s, i) => (
+              <div key={s.network} style={{ display: "flex", alignItems: "center" }}>
+                {i > 0 && <div style={{ display: "flex", margin: `0 ${u(16)}px` }}>{rule(0, 34)}</div>}
+                <svg width={u(30)} height={u(30)} viewBox="0 0 24 24" style={{ marginRight: u(9) }}>
+                  <path d={SOCIAL_ICONS[s.network].path} fill={WHITE} />
+                </svg>
+                <span style={{ fontSize: u(21), whiteSpace: "nowrap" }}>
+                  {s.handle.length > handleMax ? `${s.handle.slice(0, handleMax - 1)}…` : s.handle}
+                </span>
               </div>
             ))}
           </div>
         )}
         {f.mediaEmail && (
-          <div style={{ display: "flex", marginTop: u(18), fontSize: u(25) }}>
+          <div style={{ display: "flex", alignItems: "center", marginTop: u(20), fontSize: u(25) }}>
+            {/* eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text */}
+            <img src={icons.mail} width={u(28)} height={u(28)} style={{ marginRight: u(12) }} />
             <span style={{ fontWeight: 700, color: accent, marginRight: u(10) }}>Media &amp; Review Inquiries:</span>
             <span>{f.mediaEmail}</span>
           </div>

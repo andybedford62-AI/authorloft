@@ -164,3 +164,10 @@ describe("promo heading", () => {
     expect(pressKitSchema.safeParse({ heading: "A heading that is far too long" }).success).toBe(false);
   });
 });
+
+describe("number-only Facebook profile", () => {
+  it("shows the author's name beside the icon", () => {
+    const { fields } = buildPressKit(book, { ...author, facebookUrl: "https://www.facebook.com/profile.php?id=123" }, null);
+    expect(fields.socials.find((s) => s.network === "Facebook")?.handle).toBe(author.displayName || author.name);
+  });
+});
