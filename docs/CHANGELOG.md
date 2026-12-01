@@ -25,6 +25,7 @@ line rather than listing every commit.
 - Form boxes are prefilled from the book page and profile; unchanged text keeps following them.
 - Six colour palettes per book (Classic Gold stays the default): Noir Crimson, Rose & Plum, Cyan & Indigo, Emerald, Sunny Skies.
 - Background scene and Mood boxes hidden (data kept) until the art prompt button is built; see backlog.
+- Public Media Kit download no longer kept for an hour by browsers (5 minutes on the CDN), so a fixed PDF shows straight away.
 - Fixed the Media Kit PDF showing blank spaces for the author photo and book covers (images are now converted to JPEG for the PDF).
 - Renamed to Book Promo. The heading printed on it is editable per book (up to 20 characters).
 - Premium styling: metallic gold (or the Premium custom colour), silver title, social media icons, format and email icons, column dividers and a gold photo ring. A number-only Facebook profile now shows the author's name.

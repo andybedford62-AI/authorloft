@@ -36,7 +36,7 @@ export function MediaKitContent({
     <div>
       <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-6 flex justify-center">
         <a
-          href={`/api/author-site/media-kit/pdf?domain=${encodeURIComponent(domain)}`}
+          href={`/api/author-site/media-kit/pdf?domain=${encodeURIComponent(domain)}&v=2`}
           className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold text-white shadow-sm transition-opacity hover:opacity-90"
           style={{ backgroundColor: accentColor }}
         >

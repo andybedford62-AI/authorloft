@@ -26,7 +26,8 @@ export async function GET(req: Request) {
     headers: {
       "Content-Type": "application/pdf",
       "Content-Disposition": `attachment; filename="${author.slug}-media-kit.pdf"`,
-      "Cache-Control": "public, max-age=3600",
+      // Browsers always recheck; the CDN keeps it 5 minutes, so edits show up quickly.
+      "Cache-Control": "public, max-age=0, s-maxage=300, must-revalidate",
     },
   });
 }
