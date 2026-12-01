@@ -84,6 +84,15 @@ export function socialHandle(url: string | null): string | null {
   }
 }
 
+/** Store names for the flyer: button text like "Buy on Amazon" becomes "Amazon"; Goodreads isn't a store. */
+function retailerNames(links: { label: string; isActive: boolean }[]): string[] {
+  const names = links
+    .filter((l) => l.isActive)
+    .map((l) => l.label.replace(/^\s*(buy|view|get it|get|order|shop|find it)\s+(now\s+)?(on|at|from)\s+/i, "").trim())
+    .filter((name) => name && !/^goodreads$/i.test(name));
+  return [...new Set(names)];
+}
+
 export function buildPressKit(book: PressKitBook, author: PressKitAuthor, saved: PressKitOverrides | null) {
   const siteUrl = getAuthorBaseUrl({
     slug: author.slug,
@@ -123,7 +132,7 @@ export function buildPressKit(book: PressKitBook, author: PressKitAuthor, saved:
       paperback: price(cents.PAPERBACK),
       hardcover: price(cents.HARDBACK),
     },
-    retailers:   [...new Set(book.retailerLinks.filter((l) => l.isActive).map((l) => l.label))],
+    retailers:   retailerNames(book.retailerLinks),
     qrUrl:       saved?.qrUrl || `${siteUrl}/books/${book.slug}`,
     qrLabel:     saved?.qrLabel || DEFAULT_QR_LABEL,
     publicationDate: book.releaseDate ?? book.publishedAt,
@@ -179,4 +188,28 @@ export function buildPressKit(book: PressKitBook, author: PressKitAuthor, saved:
   if (!socials.length) add("Social links", "None set.", brandHref);
 
   return { fields, issues };
+}
+
+export type PressKitFields = ReturnType<typeof buildPressKit>["fields"];
+
+/** Reasons the flyer can't be drawn. Longer text would be cut off, so it is refused instead. */
+export function exportBlockers(f: PressKitFields): string[] {
+  const out: string[] = [];
+  if (!f.coverUrl) out.push("Add a book cover.");
+  const limit = (label: string, value: string | null, words: number, chars: number) => {
+    if (value && (wordCount(value) > words || value.length > chars)) {
+      out.push(`Shorten the ${label} to ${words} words (${chars} characters) or fewer.`);
+    }
+  };
+  limit("title", f.title, 12, 70);
+  limit("subtitle", f.subtitle, 16, 90);
+  limit("tagline", f.tagline, 14, 90);
+  limit("synopsis", f.synopsis, 100, 620);
+  limit("bio", f.bio, 60, 380);
+  f.highlights.forEach((h, i) => {
+    limit(`highlight ${i + 1} heading`, h.heading, 6, 40);
+    limit(`highlight ${i + 1} line`, h.line, 16, 100);
+  });
+  limit("QR label", f.qrLabel, 7, 40);
+  return out;
 }

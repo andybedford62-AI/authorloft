@@ -1,5 +1,7 @@
 # AuthorLoft Press Kit Generator: Build Spec
 
+> Phase 2 (Dec 1, 2026): flyer export built. Accent differs from the text below: gold by default, Premium custom colour overrides it (theme accent not used). Background upload limit is 4 MB.
+
 Dec 1, 2026 · @Andy Bedford
 
 Add a second version beside the existing Media Kit, so an author picks a book and downloads a finished flyer, plus filled-in AI art prompts. No copy and paste.

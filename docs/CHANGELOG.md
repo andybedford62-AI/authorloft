@@ -13,6 +13,15 @@ line rather than listing every commit.
 
 ---
 
+## December 1, 2026 — Press Kit (New), Phase 2: flyer export, preview only (dev/staging)
+
+- One-page 4:5 flyer (2400×3000) with on-page preview and PNG / PDF download.
+- QR code to the book page; background image upload (navy gradient if none).
+- Gold accent by default; a Premium custom accent colour replaces it.
+- Retailer button text is reduced to store names; Goodreads is not listed.
+- Export is refused, with the reason, if there is no cover or text would be cut off.
+- Button renamed to "Open Media Kit PDF". The Media Kit itself is unchanged.
+
 ## December 1, 2026 — Press Kit (New), Phase 1: preview only (dev/staging)
 
 - **New Admin → Press Kit (New) page beside Media Kit.** Per-book entries (tagline, synopsis, five highlights, bio, per-format ISBNs, QR link and label, art scene and mood) with a missing-field list and a link to the original Media Kit PDF. No flyer output yet (Phase 2).

@@ -58,6 +58,10 @@ const nextConfig: NextConfig = {
   // docs call this out explicitly, otherwise Next.js's own trailing-slash
   // redirect can interfere with that specific rewrite.
   skipTrailingSlashRedirect: true,
+  // The press kit flyer reads its fonts from disk at request time.
+  outputFileTracingIncludes: {
+    "/api/admin/press-kit/**": ["./src/assets/press-kit-fonts/*"],
+  },
   async redirects() {
     return [
       // HeyCatch channel attribution: single-character paths (/a-/z, /0-/9) carry the

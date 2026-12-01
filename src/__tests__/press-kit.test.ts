@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach } from "vitest";
-import { buildPressKit, socialHandle, plainText, type PressKitAuthor, type PressKitBook } from "@/lib/press-kit-data";
+import { exportBlockers, buildPressKit, socialHandle, plainText, type PressKitAuthor, type PressKitBook } from "@/lib/press-kit-data";
 import { isPressKitPreview } from "@/lib/press-kit-access";
 import { pressKitSchema } from "@/lib/schemas/press-kit";
 
@@ -84,5 +84,21 @@ describe("pressKitSchema", () => {
     expect(pressKitSchema.safeParse({ qrUrl: "http://a.com" }).success).toBe(false);
     expect(pressKitSchema.safeParse({ qrUrl: "javascript:alert(1)" }).success).toBe(false);
     expect(pressKitSchema.safeParse({ isbnEbook: "123" }).success).toBe(false);
+  });
+});
+
+describe("flyer export checks", () => {
+  const base = {
+    title: "Night Dive", subtitle: null, coverUrl: "https://x/c.webp", tagline: null, synopsis: "Short.",
+    bio: "Short.", highlights: [], qrLabel: "Scan to explore the book",
+  } as unknown as Parameters<typeof exportBlockers>[0];
+
+  it("allows text within limits", () => {
+    expect(exportBlockers(base)).toEqual([]);
+  });
+
+  it("refuses a missing cover and text that would be cut off", () => {
+    const out = exportBlockers({ ...base, coverUrl: null, synopsis: "word ".repeat(120).trim() });
+    expect(out).toHaveLength(2);
   });
 });

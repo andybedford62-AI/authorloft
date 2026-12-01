@@ -1,0 +1,242 @@
+// The one-page flyer, drawn by next/og (flexbox only: every box with more than
+// one child needs display:flex). Sizes are on a 1200×1500 grid; `scale` sets
+// the output resolution.
+
+import type { CSSProperties } from "react";
+import type { PressKitFields } from "@/lib/press-kit-data";
+import type { FlyerImage } from "@/lib/press-kit-images";
+
+export const FLYER_WIDTH  = 1200;
+export const FLYER_HEIGHT = 1500;
+
+const NAVY  = "#06141f";
+export const FLYER_GOLD = "#d4a94a";
+const WHITE = "#f4f7fa";
+
+const HEAD = "Cinzel, CinzelExt";
+const BODY = "Garamond, GaramondExt";
+
+export type FlyerProps = {
+  fields:     PressKitFields;
+  accent:     string;
+  scale:      number;
+  cover:      FlyerImage;
+  photo:      FlyerImage | null;
+  background: FlyerImage | null;
+  qr:         string; // data URI
+};
+
+/** First size whose character budget fits the text. */
+function fit(text: string, steps: [number, number][], smallest: number): number {
+  return steps.find(([max]) => text.length <= max)?.[1] ?? smallest;
+}
+
+export function PressKitFlyer({ fields: f, accent, scale, cover, photo, background, qr }: FlyerProps) {
+  const u = (n: number) => n * scale;
+  const box = (x: number, y: number, w: number, h: number): CSSProperties => ({
+    position: "absolute", left: u(x), top: u(y), width: u(w), height: u(h), display: "flex",
+  });
+  const column: CSSProperties = { display: "flex", flexDirection: "column" };
+
+  const ribbon = (label: string, width: number, size = 26) => (
+    <div style={{ display: "flex", position: "relative", width: u(width), height: u(42), flexShrink: 0 }}>
+      <svg width={u(width)} height={u(42)} viewBox={`0 0 ${width} 42`} style={{ position: "absolute", left: 0, top: 0 }}>
+        <polygon points={`0,0 ${width},0 ${width - 18},42 0,42`} fill={accent} />
+      </svg>
+      <div style={{
+        display: "flex", width: u(width - 12), height: u(42), alignItems: "center", justifyContent: "center",
+        fontFamily: HEAD, fontWeight: 700, fontSize: u(size), color: NAVY, whiteSpace: "nowrap",
+      }}>{label}</div>
+    </div>
+  );
+
+  const rule = (width: number) => (
+    <div style={{ display: "flex", width: u(width), height: u(2), background: accent, opacity: 0.8 }} />
+  );
+
+  /** Word-by-word row so a bold lead-in and its line wrap together. */
+  const words = (text: string, style: CSSProperties, key: string) =>
+    text.split(/\s+/).filter(Boolean).map((w, i) => (
+      <span key={`${key}${i}`} style={{ marginRight: u(6), ...style }}>{w}</span>
+    ));
+
+  const prices = ([
+    ["Paperback", f.prices.paperback],
+    ["Hardcover", f.prices.hardcover],
+    ["eBook",     f.prices.ebook],
+  ] as const).filter(([, v]) => v);
+
+  const details = ([
+    ["Publication date", f.publicationDate?.toLocaleDateString("en-US", {
+      year: "numeric", month: "short", day: "numeric", timeZone: "UTC",
+    })],
+    ["Genre",          f.genres.join(", ")],
+    ["Pages",          f.pageCount ? String(f.pageCount) : null],
+    ["Paperback ISBN", f.isbns.paperback],
+    ["Hardcover ISBN", f.isbns.hardcover],
+    ["eBook ISBN",     f.isbns.ebook],
+  ] as const).filter(([, v]) => v);
+
+  const titleSize = fit(f.title, [[12, 108], [18, 78], [28, 52]], 44);
+  const titleWraps = f.title.length > 28;
+  const synopsisSize = fit(f.synopsis, [[420, 25], [520, 23]], 21);
+  const bioSize = fit(f.bio, [[260, 20], [320, 18]], 17);
+  const bioX = photo ? 662 : 444;
+
+  return (
+    <div style={{
+      display: "flex", position: "relative", width: u(FLYER_WIDTH), height: u(FLYER_HEIGHT),
+      background: `linear-gradient(180deg, #0d3550 0%, ${NAVY} 42%, #030a11 100%)`,
+      color: WHITE, fontFamily: BODY,
+    }}>
+      {background && (
+        // eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text
+        <img src={background.src} width={u(FLYER_WIDTH)} height={u(FLYER_HEIGHT)} style={{ position: "absolute", left: 0, top: 0 }} />
+      )}
+      {background && (
+        <div style={{
+          ...box(0, 0, FLYER_WIDTH, FLYER_HEIGHT),
+          background: "linear-gradient(180deg, rgba(3,12,20,0.35) 0%, rgba(3,12,20,0.78) 20%, rgba(3,10,17,0.86) 100%)",
+        }} />
+      )}
+
+      {/* Header */}
+      <div style={{ ...box(40, 18, 1120, 226), ...column, alignItems: "center", justifyContent: "center" }}>
+        <div style={{ display: "flex", alignItems: "center" }}>
+          {rule(180)}
+          <div style={{ display: "flex", margin: `0 ${u(24)}px`, fontFamily: HEAD, fontWeight: 700, fontSize: u(46), color: accent }}>PRESS KIT</div>
+          {rule(180)}
+        </div>
+        <div style={{
+          display: "flex", justifyContent: "center", textAlign: "center", maxWidth: u(1120),
+          fontFamily: HEAD, fontWeight: 700, fontSize: u(titleSize), lineHeight: 1.1,
+          whiteSpace: titleWraps ? "normal" : "nowrap",
+        }}>
+          {f.title.toUpperCase()}
+        </div>
+        {f.subtitle && (
+          <div style={{ display: "flex", fontStyle: "italic", fontSize: u(fit(f.subtitle, [[40, 42], [60, 32]], 26)), lineHeight: 1.1 }}>
+            {f.subtitle}
+          </div>
+        )}
+        <div style={{ display: "flex", marginTop: u(6), fontFamily: HEAD, fontSize: u(24), letterSpacing: u(5), color: accent }}>
+          {`BY ${f.authorName.toUpperCase()}`}
+        </div>
+      </div>
+
+      {/* Left column: cover, prices, QR */}
+      <div style={{ ...box(44, 256, 360, 956), ...column, alignItems: "center" }}>
+        <div style={{ display: "flex", width: u(330), height: u(480), alignItems: "center", justifyContent: "center" }}>
+          {/* eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text */}
+          <img src={cover.src} width={cover.width * (scale / 2)} height={cover.height * (scale / 2)} style={{ border: `${u(2)}px solid rgba(255,255,255,0.35)` }} />
+        </div>
+        {(prices.length > 0 || f.retailers.length > 0) && (
+          <div style={{ ...column, alignItems: "center", marginTop: u(16), width: u(330) }}>
+            {ribbon("GET YOUR COPY", 330, 24)}
+            {prices.map(([label, value]) => (
+              <div key={label} style={{ display: "flex", justifyContent: "space-between", width: u(270), marginTop: u(5), fontSize: u(25) }}>
+                <span>{label}</span><span style={{ fontWeight: 700 }}>{value}</span>
+              </div>
+            ))}
+            {f.retailers.length > 0 && (
+              <div style={{ display: "flex", justifyContent: "center", textAlign: "center", marginTop: u(8), fontSize: u(20), color: accent }}>
+                {`Available at: ${f.retailers.slice(0, 3).join(", ")}`}
+              </div>
+            )}
+          </div>
+        )}
+        <div style={{ ...column, alignItems: "center", marginTop: u(16) }}>
+          <div style={{ display: "flex", padding: u(10), background: "#ffffff" }}>
+            {/* eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text */}
+            <img src={qr} width={u(150)} height={u(150)} />
+          </div>
+          <div style={{ display: "flex", marginTop: u(10) }}>
+            {ribbon(f.qrLabel.toUpperCase(), 330, fit(f.qrLabel, [[24, 18], [32, 15]], 13))}
+          </div>
+        </div>
+      </div>
+
+      {/* Right column: the book */}
+      <div style={{ ...box(444, 256, 716, 660), ...column, overflow: "hidden" }}>
+        {ribbon("THE BOOK", 240)}
+        {f.tagline && (
+          <div style={{ display: "flex", marginTop: u(10), fontStyle: "italic", fontWeight: 700, color: accent, lineHeight: 1.15,
+            fontSize: u(fit(f.tagline, [[55, 31], [72, 27]], 24)) }}>{f.tagline}</div>
+        )}
+        <div style={{ ...column, marginTop: u(8) }}>
+          {f.synopsis.split(/\n+/).filter(Boolean).map((p, i) => (
+            <div key={i} style={{ display: "flex", marginBottom: u(8), fontSize: u(synopsisSize), lineHeight: 1.22 }}>{p}</div>
+          ))}
+        </div>
+        {f.highlights.length > 0 && (
+          <div style={{ ...column, marginTop: u(4) }}>
+            {ribbon("INSIDE THE BOOK", 330)}
+            {f.highlights.map((h, i) => (
+              <div key={i} style={{ display: "flex", marginTop: u(8) }}>
+                <svg width={u(16)} height={u(18)} viewBox="0 0 16 18" style={{ marginRight: u(12), marginTop: u(4) }}>
+                  <polygon points="0,0 16,9 0,18 5,9" fill={accent} />
+                </svg>
+                <div style={{ display: "flex", flexWrap: "wrap", width: u(680), fontSize: u(21), lineHeight: 1.18 }}>
+                  {words(h.heading, { fontWeight: 700, color: accent }, "h")}
+                  {h.heading && h.line ? words("–", {}, "d") : null}
+                  {words(h.line, {}, "l")}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Author band */}
+      <div style={box(444, 924, 716, 2)}>{rule(716)}</div>
+      {photo && (
+        <div style={{ ...box(444, 960, 200, 200), borderRadius: u(100), border: `${u(4)}px solid ${accent}`, overflow: "hidden" }}>
+          {/* eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text */}
+          <img src={photo.src} width={u(192)} height={u(192)} style={{ borderRadius: u(96) }} />
+        </div>
+      )}
+      {f.bio && (
+        <div style={{ ...box(bioX, 942, 944 - bioX, 280), ...column, overflow: "hidden" }}>
+          {ribbon("THE AUTHOR", 230, 21)}
+          <div style={{ display: "flex", marginTop: u(8), fontStyle: "italic", fontSize: u(bioSize), lineHeight: 1.2 }}>{f.bio}</div>
+        </div>
+      )}
+      {details.length > 0 && (
+        <div style={{ ...box(962, 942, 198, 280), ...column }}>
+          {ribbon("BOOK DETAILS", 198, 16)}
+          {details.map(([label, value]) => (
+            <div key={label} style={{ ...column, marginTop: u(4), lineHeight: 1.1 }}>
+              <span style={{ fontSize: u(14), fontWeight: 700, color: accent }}>{label}</span>
+              <span style={{ fontSize: u(17) }}>{value}</span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Footer */}
+      <div style={{ ...box(40, 1232, 1120, 250), ...column, alignItems: "center", justifyContent: "center" }}>
+        {rule(1100)}
+        <div style={{ display: "flex", alignItems: "center", marginTop: u(22) }}>
+          <span style={{ fontFamily: HEAD, fontWeight: 700, fontSize: u(24), color: accent, marginRight: u(16) }}>AUTHOR WEBSITE:</span>
+          <span style={{ fontStyle: "italic", fontSize: u(fit(f.website, [[40, 32], [55, 26]], 21)) }}>{f.website}</span>
+        </div>
+        {f.socials.length > 0 && (
+          <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", marginTop: u(22), width: u(1100) }}>
+            {f.socials.map((s) => (
+              <div key={s.network} style={{ display: "flex", margin: `0 ${u(16)}px ${u(6)}px`, fontSize: u(22) }}>
+                <span style={{ fontWeight: 700, color: accent, marginRight: u(8) }}>{s.network}</span>
+                <span>{s.handle.length > 28 ? `${s.handle.slice(0, 27)}…` : s.handle}</span>
+              </div>
+            ))}
+          </div>
+        )}
+        {f.mediaEmail && (
+          <div style={{ display: "flex", marginTop: u(18), fontSize: u(25) }}>
+            <span style={{ fontWeight: 700, color: accent, marginRight: u(10) }}>Media &amp; Review Inquiries:</span>
+            <span>{f.mediaEmail}</span>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

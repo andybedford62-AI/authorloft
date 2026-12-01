@@ -4,7 +4,9 @@ import { Newspaper, Download } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { getAdminAuthorId } from "@/lib/admin-auth";
 import { isPressKitPreview } from "@/lib/press-kit-access";
-import { buildPressKit, parseHighlights } from "@/lib/press-kit-data";
+import { buildPressKit, exportBlockers, parseHighlights } from "@/lib/press-kit-data";
+import { loadPressKit } from "@/lib/press-kit-load";
+import { PressKitFlyerPanel } from "@/components/admin/press-kit-flyer-panel";
 import { PressKitForm } from "@/components/admin/press-kit-form";
 
 export const metadata = { title: "Press Kit (New)" };
@@ -18,13 +20,7 @@ export default async function AdminPressKitPage({
 
   const author = await prisma.author.findUnique({
     where:  { id: authorId },
-    select: {
-      name: true, displayName: true, slug: true, customDomain: true, customDomainStatus: true,
-      profileImageUrl: true, pressBio: true, shortBio: true, bio: true,
-      pressContact: true, contactEmail: true,
-      facebookUrl: true, instagramUrl: true, youtubeUrl: true, twitterUrl: true, tiktokUrl: true,
-      plan: { select: { mediaKitEnabled: true } },
-    },
+    select: { slug: true, plan: { select: { mediaKitEnabled: true } } },
   });
   if (!author) redirect("/login");
   if (!isPressKitPreview(author.slug)) notFound();
@@ -57,19 +53,8 @@ export default async function AdminPressKitPage({
   const { book: requested } = await searchParams;
   const selectedId = books.find((b) => b.id === requested)?.id ?? books[0]?.id;
 
-  const book = selectedId
-    ? await prisma.book.findFirst({
-        where:  { id: selectedId, authorId },
-        select: {
-          title: true, slug: true, subtitle: true, shortDescription: true, description: true,
-          coverImageUrl: true, releaseDate: true, publishedAt: true, pageCount: true,
-          formatPrices: true, isbn: true,
-          genres:        { select: { genre: { select: { name: true } } } },
-          retailerLinks: { select: { label: true, isActive: true }, orderBy: { sortOrder: "asc" } },
-          pressKit: true,
-        },
-      })
-    : null;
+  const kit = selectedId ? await loadPressKit(authorId, selectedId) : null;
+  const book = kit?.book;
 
   return (
     <div className="space-y-6">
@@ -79,11 +64,11 @@ export default async function AdminPressKitPage({
           href="/api/admin/media-kit/pdf"
           className="flex items-center gap-1.5 px-3 py-1.5 text-sm text-blue-600 border border-blue-200 rounded-lg hover:bg-blue-50 transition-colors"
         >
-          Open original PDF <Download className="h-3.5 w-3.5" />
+          Open Media Kit PDF <Download className="h-3.5 w-3.5" />
         </a>
       </div>
 
-      {!book || !selectedId ? (
+      {!kit || !book || !selectedId ? (
         <p className="text-sm text-gray-600">
           Publish a book first. <Link href="/admin/books" className="text-blue-600 underline">Go to Books</Link>
         </p>
@@ -106,6 +91,14 @@ export default async function AdminPressKitPage({
             ))}
           </nav>
 
+          <PressKitFlyerPanel
+            key={`flyer-${selectedId}`}
+            bookId={selectedId}
+            blockers={exportBlockers(kit.fields)}
+            backgroundUrl={book.pressKit?.backgroundImageUrl ?? null}
+            version={book.pressKit?.updatedAt.getTime() ?? 0}
+          />
+
           <PressKitForm
             key={selectedId}
             bookId={selectedId}
@@ -122,9 +115,9 @@ export default async function AdminPressKitPage({
               scene:         book.pressKit?.scene         ?? "",
               mood:          book.pressKit?.mood          ?? "",
             }}
-            defaults={buildPressKit(book, author, null).fields}
+            defaults={buildPressKit(book, kit.author, null).fields}
             bookIsbn={book.isbn}
-            issues={buildPressKit(book, author, book.pressKit).issues}
+            issues={kit.issues}
           />
         </>
       )}
