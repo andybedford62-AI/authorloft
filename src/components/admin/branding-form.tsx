@@ -79,6 +79,7 @@ type BrandingFormProps = {
     facebookUrl: string;
     twitterUrl: string;
     instagramUrl: string;
+    tiktokUrl: string;
     supportUrl: string;
     contactEmail: string;
     contactResponseTime: string;
@@ -154,6 +155,7 @@ export function BrandingForm({ initial, books, planTier = "FREE", presence, site
   const [facebookUrl, setFacebookUrl] = useState(initial.facebookUrl);
   const [twitterUrl, setTwitterUrl] = useState(initial.twitterUrl);
   const [instagramUrl, setInstagramUrl] = useState(initial.instagramUrl);
+  const [tiktokUrl, setTiktokUrl] = useState(initial.tiktokUrl);
   const [supportUrl, setSupportUrl] = useState(initial.supportUrl);
   const [contactEmail, setContactEmail] = useState(initial.contactEmail);
   const [contactResponseTime, setContactResponseTime] = useState(initial.contactResponseTime);
@@ -312,7 +314,7 @@ export function BrandingForm({ initial, books, planTier = "FREE", presence, site
       body: JSON.stringify({
         displayName, tagline, shortBio, bio,
         profileImageUrl, socialShareImageUrl, logoUrl, heroImageUrl, heroLayout,
-        linkedinUrl, youtubeUrl, facebookUrl, twitterUrl, instagramUrl, supportUrl,
+        linkedinUrl, youtubeUrl, facebookUrl, twitterUrl, instagramUrl, tiktokUrl, supportUrl,
         contactEmail, contactResponseTime, contactOpenTo,
         heroTitle, heroSubtitle, showHeroBanner, heroFeaturedBookId, heroFocus,
         aboutStats: aboutStats.map(({ value, label }) => ({ value, label })),
@@ -866,6 +868,7 @@ Facebook remembers the first image it saw for a link. After saving a change here
             <Input label="Facebook URL" value={facebookUrl} onChange={(e) => setFacebookUrl(e.target.value)} placeholder="https://facebook.com/..." />
             <Input label="X / Twitter URL" value={twitterUrl} onChange={(e) => setTwitterUrl(e.target.value)} placeholder="https://x.com/..." />
             <Input label="Instagram URL" value={instagramUrl} onChange={(e) => setInstagramUrl(e.target.value)} placeholder="https://instagram.com/..." />
+            <Input label="TikTok URL" value={tiktokUrl} onChange={(e) => setTiktokUrl(e.target.value)} placeholder="https://tiktok.com/@..." />
 
             <div className="pt-4 border-t border-gray-200">
               <h3 className="text-sm font-semibold text-gray-700 mb-1">Monetization</h3>

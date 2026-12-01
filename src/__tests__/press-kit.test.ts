@@ -1,0 +1,88 @@
+import { describe, it, expect, afterEach } from "vitest";
+import { buildPressKit, socialHandle, plainText, type PressKitAuthor, type PressKitBook } from "@/lib/press-kit-data";
+import { isPressKitPreview } from "@/lib/press-kit-access";
+import { pressKitSchema } from "@/lib/schemas/press-kit";
+
+const book: PressKitBook = {
+  title: "Night Dive", slug: "night-dive", subtitle: "Alone in the Dark",
+  shortDescription: null, description: "<p>When Sarah's light fails.</p>",
+  coverImageUrl: null, releaseDate: null, publishedAt: new Date("2026-01-01"),
+  pageCount: null, formatPrices: { EBOOK: 699, HARDBACK: 2499 },
+  genres: [], retailerLinks: [{ label: "Amazon", isActive: true }, { label: "Old", isActive: false }],
+};
+
+const author: PressKitAuthor = {
+  name: "Anthony Bedford", displayName: null, slug: "apbedford",
+  customDomain: "example.com", customDomainStatus: "PENDING", profileImageUrl: null,
+  pressBio: "", shortBio: "Diver.", bio: null, pressContact: null, contactEmail: "a@example.com",
+  facebookUrl: null, instagramUrl: null, youtubeUrl: null,
+  twitterUrl: "https://x.com/AndyBedford0406", tiktokUrl: null,
+};
+
+describe("buildPressKit", () => {
+  it("falls back to profile data and omits blanks", () => {
+    const { fields, issues } = buildPressKit(book, author, null);
+    expect(fields.synopsis).toBe("When Sarah's light fails.");
+    expect(fields.bio).toBe("Diver.");
+    expect(fields.prices).toEqual({ ebook: expect.stringContaining("6.99"), paperback: null, hardcover: expect.stringContaining("24.99") });
+    expect(fields.retailers).toEqual(["Amazon"]);
+    expect(fields.socials).toEqual([{ network: "X", handle: "AndyBedford0406" }]);
+    expect(fields.website).not.toContain("example.com"); // unverified domain
+    expect(fields.qrUrl).toMatch(/\/books\/night-dive$/);
+    expect(issues.map((i) => i.field)).toContain("Cover");
+  });
+
+  it("prefers saved entries and uses a verified domain", () => {
+    const { fields } = buildPressKit(book, { ...author, customDomainStatus: "VERIFIED" }, {
+      tagline: "Lost in the abyss.", synopsis: "Mine", highlights: [{ heading: "A B", line: "C" }, { bad: 1 }],
+      bio: null, isbnPaperback: null, isbnHardcover: null, isbnEbook: null,
+      qrUrl: null, qrLabel: null, scene: null, mood: null,
+    });
+    expect(fields.synopsis).toBe("Mine");
+    expect(fields.highlights).toHaveLength(1);
+    expect(fields.website).toBe("example.com");
+  });
+});
+
+describe("helpers", () => {
+  it("reads handles and skips id-only links", () => {
+    expect(socialHandle("https://youtube.com/@abc")).toBe("@abc");
+    expect(socialHandle("https://youtube.com/channel/UC1")).toBe("UC1");
+    expect(socialHandle("https://facebook.com/profile.php?id=1")).toBeNull();
+  });
+
+  it("strips HTML without double-decoding", () => {
+    expect(plainText("<p>A &amp;lt; B</p>")).toBe("A &lt; B");
+  });
+});
+
+describe("isPressKitPreview", () => {
+  const before = process.env.PRESS_KIT_PREVIEW_AUTHORS;
+  afterEach(() => {
+    if (before === undefined) delete process.env.PRESS_KIT_PREVIEW_AUTHORS;
+    else process.env.PRESS_KIT_PREVIEW_AUTHORS = before;
+  });
+
+  it("is off when unset and matches listed slugs only", () => {
+    delete process.env.PRESS_KIT_PREVIEW_AUTHORS;
+    expect(isPressKitPreview("apbedford")).toBe(false);
+    process.env.PRESS_KIT_PREVIEW_AUTHORS = " APBedford , other";
+    expect(isPressKitPreview("apbedford")).toBe(true);
+    expect(isPressKitPreview("apb")).toBe(false);
+  });
+});
+
+describe("pressKitSchema", () => {
+  it("cleans blanks and ISBN labels", () => {
+    const r = pressKitSchema.parse({ tagline: "  ", isbnEbook: "ISBN: 978-1-2345-6789-7", highlights: [{ heading: "", line: "" }] });
+    expect(r.tagline).toBeNull();
+    expect(r.isbnEbook).toBe("978-1-2345-6789-7");
+    expect(r.highlights).toEqual([]);
+  });
+
+  it("rejects non-https links and bad ISBNs", () => {
+    expect(pressKitSchema.safeParse({ qrUrl: "http://a.com" }).success).toBe(false);
+    expect(pressKitSchema.safeParse({ qrUrl: "javascript:alert(1)" }).success).toBe(false);
+    expect(pressKitSchema.safeParse({ isbnEbook: "123" }).success).toBe(false);
+  });
+});

@@ -165,6 +165,7 @@ model Author {
   facebookUrl                   String?
   twitterUrl                    String?
   instagramUrl                  String?
+  tiktokUrl                     String?
   supportUrl                    String?
   contactEmail                  String?
   // Personal note shown to buyers in the order confirmation / course access email ("A note from {author}").
@@ -449,11 +450,35 @@ model Book {
   affiliateReferrals         AffiliateReferral[]
   magnetLeads                BookMagnetLead[]
   formatJobs                 BookFormatJob[]
+  pressKit                   BookPressKit?
 
   hiddenByPlanAt DateTime? // set when a plan downgrade auto-unpublished this item after the grace period; cleared when restored. Lets us restore only what the plan hid, never what the author unpublished themselves
   @@unique([authorId, slug])
   @@index([authorId])
   @@index([seriesId])
+}
+
+// ─── Book Press Kit ───────────────────────────────────────────────────────────
+// Per-book flyer entries. A null field falls back to the book / author profile.
+
+model BookPressKit {
+  id                 String   @id @default(cuid())
+  bookId             String   @unique
+  tagline            String?
+  synopsis           String?  @db.Text
+  highlights         Json? // [{ heading, line }], up to 5
+  bio                String?  @db.Text
+  isbnPaperback      String?
+  isbnHardcover      String?
+  isbnEbook          String?
+  qrUrl              String?
+  qrLabel            String?
+  scene              String?
+  mood               String?
+  backgroundImageUrl String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+  book               Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
 }
 
 // ─── Direct Sale Items ────────────────────────────────────────────────────────

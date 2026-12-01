@@ -13,6 +13,13 @@ line rather than listing every commit.
 
 ---
 
+## December 1, 2026 — Press Kit (New), Phase 1: preview only (dev/staging)
+
+- **New Admin → Press Kit (New) page beside Media Kit.** Per-book entries (tagline, synopsis, five highlights, bio, per-format ISBNs, QR link and label, art scene and mood) with a missing-field list and a link to the original Media Kit PDF. No flyer output yet (Phase 2).
+- **Preview only:** visible to author slugs in the optional `PRESS_KIT_PREVIEW_AUTHORS` env var, on plans with `mediaKitEnabled`. The original Media Kit page and PDF are unchanged.
+- **Branding → Social & Contact gains a TikTok URL**, also included in the data export.
+- **Under the hood:** new `BookPressKit` table and `Author.tiktokUrl` (migration `20261201_book_press_kit`, applied to Supabase before the push). Spec: `docs/PRESS_KIT_SPEC.md`.
+
 ## November 30, 2026 — Support tickets + branding save fix (dev/staging)
 
 - **Author support requests now go to a Super Admin-only ticket queue.** Help & Support → Contact support gains a Request type (Issue / Idea or enhancement / Question). Submitting creates a `SupportTicket` (new table, migration `20261130_support_tickets`, applied to Supabase before the push; anon is SELECT-only, RLS on) and still emails the chosen Support Email. They no longer land in the Messages inbox; reader messages and the marketing Contact form are unchanged, and old `[Author Support …]` messages were left where they are.

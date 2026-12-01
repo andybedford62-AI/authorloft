@@ -10,6 +10,7 @@ import { TrialReminderBanner }   from "@/components/admin/trial-reminder-banner"
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/db";
+import { isPressKitPreview } from "@/lib/press-kit-access";
 
 export default async function AdminLayout({
   children,
@@ -114,6 +115,7 @@ export default async function AdminLayout({
           planTier={planTier}
           featureGates={featureGates}
           adminTheme={adminTheme}
+          showPressKit={isPressKitPreview(authorSlug)}
           bg={{ header: bg.header, headerBorder: bg.headerBorder }}
         >
           {children}

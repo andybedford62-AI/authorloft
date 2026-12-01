@@ -50,6 +50,8 @@ export interface NavItem {
   icon:      React.ElementType;
   external?: boolean;
   exact?:    boolean; // active-state match is pathname === href, not startsWith
+  gateKey?:      string;  // use another page's feature gate (default: href)
+  pressKitOnly?: boolean; // shown only to PRESS_KIT_PREVIEW_AUTHORS
 }
 
 export interface NavGroup {
@@ -96,6 +98,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: "/admin/feedback",   label: "Reader Feedback",   icon: Star      },
       { href: "/admin/newsletter", label: "Newsletter",          icon: Mail     },
       { href: "/admin/media-kit",  label: "Media Kit",         icon: Megaphone },
+      { href: "/admin/press-kit",  label: "Press Kit (New)",   icon: Newspaper, gateKey: "/admin/media-kit", pressKitOnly: true },
     ],
   },
   {

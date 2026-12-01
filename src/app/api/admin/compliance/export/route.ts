@@ -21,6 +21,7 @@ export async function GET() {
       linkedinUrl:  true,
       twitterUrl:   true,
       instagramUrl: true,
+      tiktokUrl:    true,
       facebookUrl:  true,
       youtubeUrl:   true,
       createdAt:    true,

@@ -34,9 +34,10 @@ interface CommandPaletteProps {
   planTier:     string;
   featureGates: Record<string, string>;
   adminTheme:   "dark" | "light";
+  showPressKit?: boolean;
 }
 
-export function CommandPalette({ isSuperAdmin, planTier, featureGates, adminTheme }: CommandPaletteProps) {
+export function CommandPalette({ isSuperAdmin, planTier, featureGates, adminTheme, showPressKit = false }: CommandPaletteProps) {
   const router = useRouter();
   const dark = adminTheme === "dark";
 
@@ -70,10 +71,14 @@ export function CommandPalette({ isSuperAdmin, planTier, featureGates, adminThem
 
   const allItems: SearchResult[] = useMemo(() => {
     const adminItems = flatten(NAV_GROUPS, ADMIN_PINNED_ITEMS, "Admin", "admin")
-      .filter(it => (featureGates[it.href] ?? DEFAULT_GATES[it.href] ?? "FREE") !== "DISABLED")
+      .filter(it => !it.pressKitOnly || showPressKit)
+      .filter(it => {
+        const key = it.gateKey ?? it.href;
+        return (featureGates[key] ?? DEFAULT_GATES[key] ?? "FREE") !== "DISABLED";
+      })
       .map(it => ({
         ...it,
-        locked: !isSuperAdmin && !canAccessFeature(it.href, planTier, featureGates),
+        locked: !isSuperAdmin && !canAccessFeature(it.gateKey ?? it.href, planTier, featureGates),
       }));
 
     const superItems = isSuperAdmin
@@ -99,7 +104,7 @@ export function CommandPalette({ isSuperAdmin, planTier, featureGates, adminThem
       });
 
     return [...adminItems, ...superItems, ...extraItems];
-  }, [isSuperAdmin, planTier, featureGates]);
+  }, [isSuperAdmin, planTier, featureGates, showPressKit]);
 
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();

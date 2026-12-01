@@ -20,6 +20,7 @@ const URL_RULES: { field: string; label: string; domains: string[] }[] = [
   { field: "facebookUrl",  label: "Facebook",  domains: ["facebook.com", "fb.com"] },
   { field: "twitterUrl",   label: "X / Twitter", domains: ["twitter.com", "x.com"] },
   { field: "instagramUrl", label: "Instagram", domains: ["instagram.com"] },
+  { field: "tiktokUrl",    label: "TikTok",    domains: ["tiktok.com"] },
   { field: "supportUrl",  label: "Support Link", domains: ["patreon.com", "ko-fi.com", "buymeacoffee.com", "gofundme.com", "paypal.com", "paypal.me"] },
 ];
 
@@ -31,7 +32,7 @@ export async function PATCH(req: NextRequest) {
   const {
     displayName, tagline, shortBio, bio,
     profileImageUrl, socialShareImageUrl, logoUrl, heroImageUrl, heroLayout,
-    linkedinUrl, youtubeUrl, facebookUrl, twitterUrl, instagramUrl, supportUrl,
+    linkedinUrl, youtubeUrl, facebookUrl, twitterUrl, instagramUrl, tiktokUrl, supportUrl,
     contactEmail, contactResponseTime, contactOpenTo,
     heroTitle, heroSubtitle, showHeroBanner, heroFeaturedBookId, heroFocus,
     aboutStats, credentials, pressOutlets,
@@ -90,6 +91,7 @@ export async function PATCH(req: NextRequest) {
       ...(facebookUrl  !== undefined && { facebookUrl:  facebookUrl  || null }),
       ...(twitterUrl   !== undefined && { twitterUrl:   twitterUrl   || null }),
       ...(instagramUrl !== undefined && { instagramUrl: instagramUrl || null }),
+      ...(tiktokUrl    !== undefined && { tiktokUrl:    tiktokUrl    || null }),
       ...(supportUrl   !== undefined && { supportUrl:   supportUrl   || null }),
       ...(contactEmail        !== undefined && { contactEmail:        contactEmail        || null }),
       ...(contactResponseTime !== undefined && { contactResponseTime: contactResponseTime || null }),

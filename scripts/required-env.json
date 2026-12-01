@@ -40,6 +40,7 @@
   ],
 
   "optional": [
+    { "name": "PRESS_KIT_PREVIEW_AUTHORS", "purpose": "Comma-separated author slugs that can see the new Admin → Press Kit (New) page. Unset = hidden from everyone" },
     { "name": "SMTP_FROM", "purpose": "Override default 'from' address on outbound email" },
     { "name": "NEXT_PUBLIC_GOOGLE_ADS_ID", "purpose": "Google Ads tag — analytics-only, degrades gracefully" },
 
