@@ -15,7 +15,7 @@ interface PressKitFormProps {
   bookId:   string;
   saved:    Record<TextKey, string> & { highlights: Highlight[] };
   /** What the flyer uses when a field is left blank. */
-  defaults: { synopsis: string; bio: string; qrUrl: string; qrLabel: string };
+  defaults: { tagline: string | null; synopsis: string; bio: string; qrUrl: string; qrLabel: string };
   bookIsbn: string | null;
   issues:   PressKitIssue[];
 }
@@ -25,7 +25,17 @@ const inputClass =
 
 export function PressKitForm({ bookId, saved, defaults, bookIsbn, issues }: PressKitFormProps) {
   const router = useRouter();
-  const [values, setValues] = useState(saved);
+  // Boxes that follow the book page or profile until changed.
+  const followed = {
+    tagline: defaults.tagline ?? "", synopsis: defaults.synopsis, bio: defaults.bio,
+    qrUrl: defaults.qrUrl, qrLabel: defaults.qrLabel,
+  };
+  const followedKeys = Object.keys(followed) as (keyof typeof followed)[];
+  const [values, setValues] = useState(() => {
+    const start = { ...saved };
+    for (const key of followedKeys) start[key] = saved[key] || followed[key];
+    return start;
+  });
   const [highlights, setHighlights] = useState<Highlight[]>(
     Array.from({ length: 5 }, (_, i) => saved.highlights[i] ?? { heading: "", line: "" }),
   );
@@ -37,10 +47,15 @@ export function PressKitForm({ bookId, saved, defaults, bookIsbn, issues }: Pres
     setSaving(true);
     setMessage(null);
     try {
+      // Unchanged text is saved as blank, so later book page edits still flow through.
+      const entries = { ...values };
+      for (const key of followedKeys) {
+        if (entries[key].trim() === followed[key].trim()) entries[key] = "";
+      }
       const res = await fetch(`/api/admin/press-kit/${bookId}`, {
         method:  "PUT",
         headers: { "Content-Type": "application/json" },
-        body:    JSON.stringify({ ...values, highlights }),
+        body:    JSON.stringify({ ...entries, highlights }),
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(body.error ?? "Save failed");
@@ -53,11 +68,10 @@ export function PressKitForm({ bookId, saved, defaults, bookIsbn, issues }: Pres
     }
   }
 
-  const field = (key: TextKey, label: string, hint?: string, rows?: number, placeholder?: string) => {
+  const field = (key: TextKey, label: string, hint?: string, rows?: number) => {
     const props = {
       id: key,
       value: values[key],
-      placeholder,
       className: inputClass,
       onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
         setValues((v) => ({ ...v, [key]: e.target.value })),
@@ -93,8 +107,8 @@ export function PressKitForm({ bookId, saved, defaults, bookIsbn, issues }: Pres
 
       <section className={section}>
         <h2 className="text-base font-semibold text-gray-900">Book copy</h2>
-        {field("tagline", "Tagline", "12 words or fewer.")}
-        {field("synopsis", "Synopsis", "80–90 words. Blank uses the book description shown in grey.", 6, defaults.synopsis)}
+        {field("tagline", "Tagline", "12 words or fewer. Filled from your short description's opening line, if it is short.")}
+        {field("synopsis", "Synopsis", "80–90 words works best. Filled from your book page; clear it to go back to that.", 6)}
         <fieldset className="space-y-2">
           <legend className="text-sm font-medium text-gray-700 mb-1.5">Five highlights</legend>
           {highlights.map((h, i) => (
@@ -115,12 +129,24 @@ export function PressKitForm({ bookId, saved, defaults, bookIsbn, issues }: Pres
             </div>
           ))}
         </fieldset>
-        {field("bio", "Author bio", "45–55 words. Blank uses your profile bio shown in grey.", 4, defaults.bio)}
+        {field("bio", "Author bio", "45–55 words works best. Filled from your profile; clear it to go back to that.", 4)}
       </section>
 
       <section className={section}>
         <h2 className="text-base font-semibold text-gray-900">ISBNs</h2>
-        {bookIsbn && <p className="text-xs text-gray-500">ISBN on the book record: {bookIsbn}. Enter it under the matching format.</p>}
+        {bookIsbn && (
+          <div className="space-y-1.5 text-xs text-gray-500">
+            <p>ISBN on the book page: {bookIsbn}. The flyer shows it as “ISBN” unless you assign it to a format:</p>
+            <div className="flex flex-wrap gap-2">
+              {([["isbnPaperback", "Paperback"], ["isbnHardcover", "Hardcover"], ["isbnEbook", "Ebook"]] as const).map(([key, name]) => (
+                <button key={key} type="button" onClick={() => setValues((v) => ({ ...v, [key]: bookIsbn }))}
+                  className="px-2.5 py-1 rounded-lg border border-gray-200 text-gray-700 hover:bg-gray-50">
+                  Use as {name}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         {field("isbnPaperback", "Paperback ISBN")}
         {field("isbnHardcover", "Hardcover ISBN")}
         {field("isbnEbook", "Ebook ISBN")}
@@ -128,8 +154,8 @@ export function PressKitForm({ bookId, saved, defaults, bookIsbn, issues }: Pres
 
       <section className={section}>
         <h2 className="text-base font-semibold text-gray-900">QR code and artwork</h2>
-        {field("qrUrl", "QR link", "Blank uses your public book page.", undefined, defaults.qrUrl)}
-        {field("qrLabel", "QR label", undefined, undefined, defaults.qrLabel)}
+        {field("qrUrl", "QR link", "Your public book page unless you change it.")}
+        {field("qrLabel", "QR label")}
         {field("scene", "Background scene", "For art prompts, e.g. a sunken wreck at night.")}
         {field("mood", "Mood", "e.g. suspenseful")}
       </section>

@@ -21,6 +21,9 @@ line rather than listing every commit.
 - Retailer button text is reduced to store names; Goodreads is not listed.
 - Export is refused, with the reason, if there is no cover or text would be cut off.
 - Button renamed to "Open Media Kit PDF". The Media Kit itself is unchanged.
+- More book page data: tagline from a short opening line, series, ISBN, sale prices where there is no list price, and a reader review when there are few highlights.
+- Form boxes are prefilled from the book page and profile; unchanged text keeps following them.
+- Fix: a long profile bio or description is trimmed to whole sentences instead of blocking the flyer.
 
 ## December 1, 2026 — Press Kit (New), Phase 1: preview only (dev/staging)
 

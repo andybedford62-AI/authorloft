@@ -1,7 +1,7 @@
 // Merges a book, its author and the saved press kit entries into the flyer's
 // fields, and lists what is missing or too long. Pure: no database access.
 
-import { parseFormatPrices } from "@/lib/book-formats";
+import { parseFormatPrices, directSaleCardFormat, type BookFormatId } from "@/lib/book-formats";
 import { getAuthorBaseUrl } from "@/lib/site-url";
 import { formatCents } from "@/lib/utils";
 
@@ -20,6 +20,13 @@ export type PressKitBook = {
   pageCount: number | null; formatPrices: unknown;
   genres: { genre: { name: string } }[];
   retailerLinks: { label: string; isActive: boolean }[];
+  isbn: string | null; priceCents: number; availableFormats: string[];
+  series: { name: string } | null;
+  directSaleItems: {
+    format: string; printBinding: string | null; priceCents: number;
+    isActive: boolean; isReaderMagnet: boolean;
+  }[];
+  reviews: { quote: string; reviewerName: string; source: string | null }[];
 };
 
 export type PressKitAuthor = {
@@ -62,6 +69,45 @@ export function wordCount(s: string): number {
   return s.split(/\s+/).filter(Boolean).length;
 }
 
+/** As many whole sentences as fit; the text unchanged if even the first one doesn't. */
+export function fitSentences(text: string, maxWords: number, maxChars: number): string {
+  const fits = (s: string) => wordCount(s) <= maxWords && s.length <= maxChars;
+  if (fits(text)) return text;
+  let out = "";
+  for (const [p, paragraph] of text.split(/\n+/).filter(Boolean).entries()) {
+    // Not after an initial: "(A.P.) Bedford" and "U.S. Air Force" stay whole.
+    const sentences = paragraph.split(/(?<=[.!?]["”’)]?)(?<!\b[A-Z]\.["”’)]?)\s+(?=["“(]?[A-Z0-9])/);
+    for (const [i, sentence] of sentences.entries()) {
+      const next = out ? `${out}${p > 0 && i === 0 ? "\n\n" : " "}${sentence.trim()}` : sentence.trim();
+      if (!fits(next)) return out || text;
+      out = next;
+    }
+  }
+  return out || text;
+}
+
+/** A short opening line on the book page ("Lost in the abyss…") serves as the tagline. */
+function splitHook(text: string): { hook: string | null; rest: string } {
+  const [first, ...others] = text.split(/\n\n+/);
+  return others.length && wordCount(first) <= 12 && first.length <= 90
+    ? { hook: first, rest: others.join("\n\n") }
+    : { hook: null, rest: text };
+}
+
+/** The list price per format; else what the book is sold for here. */
+function formatPrice(book: PressKitBook, format: BookFormatId): number | undefined {
+  const list = parseFormatPrices(book.formatPrices);
+  if (list[format]) return list[format];
+  const direct = book.directSaleItems
+    .filter((i) => i.isActive && !i.isReaderMagnet && i.priceCents > 0
+      && directSaleCardFormat(i.format, i.printBinding) === format)
+    .map((i) => i.priceCents);
+  if (direct.length) return Math.min(...direct);
+  // Older books have a single price and one format.
+  const only = book.availableFormats.length === 1 && book.availableFormats[0] === format;
+  return only && !Object.keys(list).length && book.priceCents > 0 ? book.priceCents : undefined;
+}
+
 export function parseHighlights(input: unknown): Highlight[] {
   if (!Array.isArray(input)) return [];
   return input
@@ -99,12 +145,21 @@ export function buildPressKit(book: PressKitBook, author: PressKitAuthor, saved:
     customDomain: author.customDomainStatus === "VERIFIED" ? author.customDomain : null,
   });
 
-  const synopsis = saved?.synopsis || plainText(book.shortDescription) || plainText(book.description);
-  const bio = saved?.bio
-    || plainText(author.pressBio) || plainText(author.shortBio) || plainText(author.bio);
+  // Saved entries are used as typed. Text taken from the book or profile is
+  // trimmed to whole sentences, and the form says so.
+  const { hook, rest } = splitHook(plainText(book.shortDescription) || plainText(book.description));
+  const synopsis = saved?.synopsis || fitSentences(rest, 100, 620);
+  const profileBio = plainText(author.pressBio) || plainText(author.shortBio) || plainText(author.bio);
+  const bio = saved?.bio || fitSentences(profileBio, 60, 380);
+  const synopsisShortened = !saved?.synopsis && synopsis !== rest;
+  const bioShortened = !saved?.bio && bio !== profileBio;
 
-  const cents = parseFormatPrices(book.formatPrices);
-  const price = (c: number | undefined) => (c ? formatCents(c) : null);
+  const price = (format: BookFormatId) => {
+    const cents = formatPrice(book, format);
+    return cents ? formatCents(cents) : null;
+  };
+  const review = book.reviews.find((r) => r.quote.trim() && r.quote.trim().length <= 300);
+  const noIsbns = !saved?.isbnPaperback && !saved?.isbnHardcover && !saved?.isbnEbook;
 
   const socials = ([
     ["Facebook",  author.facebookUrl],
@@ -123,14 +178,14 @@ export function buildPressKit(book: PressKitBook, author: PressKitAuthor, saved:
     authorName:  author.displayName || author.name,
     coverUrl:    book.coverImageUrl,
     photoUrl:    author.profileImageUrl,
-    tagline:     saved?.tagline ?? null,
+    tagline:     saved?.tagline || hook,
     synopsis,
     highlights:  parseHighlights(saved?.highlights),
     bio,
     prices: {
-      ebook:     price(cents.EBOOK),
-      paperback: price(cents.PAPERBACK),
-      hardcover: price(cents.HARDBACK),
+      ebook:     price("EBOOK"),
+      paperback: price("PAPERBACK"),
+      hardcover: price("HARDBACK"),
     },
     retailers:   retailerNames(book.retailerLinks),
     qrUrl:       saved?.qrUrl || `${siteUrl}/books/${book.slug}`,
@@ -138,6 +193,12 @@ export function buildPressKit(book: PressKitBook, author: PressKitAuthor, saved:
     publicationDate: book.releaseDate ?? book.publishedAt,
     genres:      book.genres.slice(0, 2).map((g) => g.genre.name),
     pageCount:   book.pageCount,
+    series:      book.series?.name ?? null,
+    review:      review
+      ? { quote: review.quote.trim(), by: [review.reviewerName, review.source].filter(Boolean).join(", ") }
+      : null,
+    /** The book page's ISBN, shown only while no per-format ISBN is entered. */
+    isbn:        noIsbns ? book.isbn : null,
     isbns: {
       paperback: saved?.isbnPaperback ?? null,
       hardcover: saved?.isbnHardcover ?? null,
@@ -163,6 +224,7 @@ export function buildPressKit(book: PressKitBook, author: PressKitAuthor, saved:
 
   const synopsisWords = wordCount(synopsis);
   if (!synopsisWords) add("Synopsis", "Missing.");
+  else if (synopsisShortened) add("Synopsis", "Shortened to whole sentences from your book page. Edit it below if needed.");
   else if (synopsisWords < 80 || synopsisWords > 90) add("Synopsis", `${synopsisWords} words; aim for 80–90.`);
 
   if (fields.highlights.length < 5) add("Highlights", `${fields.highlights.length} of 5 entered.`);
@@ -175,6 +237,7 @@ export function buildPressKit(book: PressKitBook, author: PressKitAuthor, saved:
 
   const bioWords = wordCount(bio);
   if (!bioWords) add("Bio", "Missing.");
+  else if (bioShortened) add("Bio", "Shortened to whole sentences from your profile. Edit it below if needed.");
   else if (bioWords < 45 || bioWords > 55) add("Bio", `${bioWords} words; aim for 45–55.`);
 
   if (!Object.values(fields.prices).some(Boolean)) add("Prices", "No format prices set.", bookHref);
@@ -182,7 +245,7 @@ export function buildPressKit(book: PressKitBook, author: PressKitAuthor, saved:
   if (!fields.publicationDate) add("Publication date", "Missing.", bookHref);
   if (!fields.genres.length) add("Genre", "Missing.", bookHref);
   if (!fields.pageCount) add("Page count", "Missing.", bookHref);
-  if (!Object.values(fields.isbns).some(Boolean)) add("ISBNs", "None entered.");
+  if (!fields.isbn && !Object.values(fields.isbns).some(Boolean)) add("ISBNs", "None entered.");
   if (!fields.qrUrl.startsWith("https://")) add("QR link", "Must start with https://.");
   if (!fields.mediaEmail) add("Media email", "Add a press or contact email.", "/admin/media-kit");
   if (!socials.length) add("Social links", "None set.", brandHref);
@@ -202,7 +265,7 @@ export function exportBlockers(f: PressKitFields): string[] {
     }
   };
   limit("title", f.title, 12, 70);
-  limit("subtitle", f.subtitle, 16, 90);
+  limit("subtitle", f.subtitle, 22, 120);
   limit("tagline", f.tagline, 14, 90);
   limit("synopsis", f.synopsis, 100, 620);
   limit("bio", f.bio, 60, 380);

@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach } from "vitest";
-import { exportBlockers, buildPressKit, socialHandle, plainText, type PressKitAuthor, type PressKitBook } from "@/lib/press-kit-data";
+import { exportBlockers, buildPressKit, fitSentences, socialHandle, plainText, type PressKitAuthor, type PressKitBook } from "@/lib/press-kit-data";
 import { isPressKitPreview } from "@/lib/press-kit-access";
 import { pressKitSchema } from "@/lib/schemas/press-kit";
 
@@ -8,6 +8,7 @@ const book: PressKitBook = {
   shortDescription: null, description: "<p>When Sarah's light fails.</p>",
   coverImageUrl: null, releaseDate: null, publishedAt: new Date("2026-01-01"),
   pageCount: null, formatPrices: { EBOOK: 699, HARDBACK: 2499 },
+  isbn: null, priceCents: 0, availableFormats: [], series: null, directSaleItems: [], reviews: [],
   genres: [], retailerLinks: [{ label: "Amazon", isActive: true }, { label: "Old", isActive: false }],
 };
 
@@ -100,5 +101,29 @@ describe("flyer export checks", () => {
   it("refuses a missing cover and text that would be cut off", () => {
     const out = exportBlockers({ ...base, coverUrl: null, synopsis: "word ".repeat(120).trim() });
     expect(out).toHaveLength(2);
+  });
+});
+
+describe("book page data", () => {
+  it("uses the short opening line as the tagline and keeps it out of the synopsis", () => {
+    const { fields } = buildPressKit(
+      { ...book, shortDescription: "<p>Your next breath.</p><p>Sarah dives at night.</p>" }, author, null);
+    expect(fields.tagline).toBe("Your next breath.");
+    expect(fields.synopsis).toBe("Sarah dives at night.");
+  });
+
+  it("falls back to the sale price, and shows the book ISBN until one is assigned", () => {
+    const sold = {
+      ...book, formatPrices: null, isbn: "123",
+      directSaleItems: [{ format: "PRINT", printBinding: null, priceCents: 999, isActive: true, isReaderMagnet: false }],
+    };
+    expect(buildPressKit(sold, author, null).fields.prices.paperback).toContain("9.99");
+    expect(buildPressKit(sold, author, null).fields.isbn).toBe("123");
+  });
+
+  it("trims long profile text to whole sentences without splitting initials", () => {
+    const text = "Anthony (A.P.) Bedford served in the U.S. Air Force. " + "He dives often. ".repeat(40);
+    const out = fitSentences(text.trim(), 12, 200);
+    expect(out).toBe("Anthony (A.P.) Bedford served in the U.S. Air Force. He dives often.");
   });
 });

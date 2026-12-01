@@ -71,7 +71,9 @@ export function PressKitFlyer({ fields: f, accent, scale, cover, photo, backgrou
       year: "numeric", month: "short", day: "numeric", timeZone: "UTC",
     })],
     ["Genre",          f.genres.join(", ")],
+    ["Series",         f.series],
     ["Pages",          f.pageCount ? String(f.pageCount) : null],
+    ["ISBN",           f.isbn],
     ["Paperback ISBN", f.isbns.paperback],
     ["Hardcover ISBN", f.isbns.hardcover],
     ["eBook ISBN",     f.isbns.ebook],
@@ -82,6 +84,9 @@ export function PressKitFlyer({ fields: f, accent, scale, cover, photo, backgrou
   const synopsisSize = fit(f.synopsis, [[420, 25], [520, 23]], 21);
   const bioSize = fit(f.bio, [[260, 20], [320, 18]], 17);
   const bioX = photo ? 662 : 444;
+  const compact = details.length > 5;
+  // A reader quote fills the space when there are few highlights.
+  const review = f.highlights.length <= 2 ? f.review : null;
 
   return (
     <div style={{
@@ -115,7 +120,7 @@ export function PressKitFlyer({ fields: f, accent, scale, cover, photo, backgrou
           {f.title.toUpperCase()}
         </div>
         {f.subtitle && (
-          <div style={{ display: "flex", fontStyle: "italic", fontSize: u(fit(f.subtitle, [[40, 42], [60, 32]], 26)), lineHeight: 1.1 }}>
+          <div style={{ display: "flex", fontStyle: "italic", fontSize: u(fit(f.subtitle, [[40, 42], [60, 32], [90, 26]], 22)), lineHeight: 1.1 }}>
             {f.subtitle}
           </div>
         )}
@@ -185,6 +190,17 @@ export function PressKitFlyer({ fields: f, accent, scale, cover, photo, backgrou
             ))}
           </div>
         )}
+        {review && (
+          <div style={{ ...column, marginTop: u(14) }}>
+            {ribbon("READER PRAISE", 300)}
+            <div style={{ display: "flex", marginTop: u(8), fontStyle: "italic", fontSize: u(21), lineHeight: 1.2 }}>
+              {`“${review.quote}”`}
+            </div>
+            <div style={{ display: "flex", marginTop: u(4), fontSize: u(19), fontWeight: 700, color: accent }}>
+              {`— ${review.by}`}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Author band */}
@@ -205,9 +221,9 @@ export function PressKitFlyer({ fields: f, accent, scale, cover, photo, backgrou
         <div style={{ ...box(962, 942, 198, 280), ...column }}>
           {ribbon("BOOK DETAILS", 198, 16)}
           {details.map(([label, value]) => (
-            <div key={label} style={{ ...column, marginTop: u(4), lineHeight: 1.1 }}>
-              <span style={{ fontSize: u(14), fontWeight: 700, color: accent }}>{label}</span>
-              <span style={{ fontSize: u(17) }}>{value}</span>
+            <div key={label} style={{ ...column, marginTop: u(compact ? 2 : 4), lineHeight: compact ? 1.05 : 1.1 }}>
+              <span style={{ fontSize: u(compact ? 12 : 14), fontWeight: 700, color: accent }}>{label}</span>
+              <span style={{ fontSize: u(compact ? 15 : 17) }}>{value}</span>
             </div>
           ))}
         </div>
