@@ -239,7 +239,7 @@ Manual (non-metric) status flag shipped Aug 9, 2026 — `Author.isFoundingMember
 
 ## Admin menu
 
-- [ ] **Super admin menu regroup (E)** — Authors / Plans & Billing / Site Content / Audience & Social / Platform; Social Promote's 5 pages become one tabbed page. *(small–medium)*
+- [x] **Super admin menu regroup (E)** — *built Dec 2, 2026, on staging; move to Shipped after prod* — — Authors / Plans & Billing / Site Content / Audience & Social / Platform; Social Promote's 5 pages become one tabbed page. Plan: section E of `docs/ADMIN_MENU_SIMPLIFICATION_PLAN.md`. *(small–medium)*
 - [ ] **Admin page merges (F)** — Appearance + Branding into "Design"; Search Engines + SEO Audit into "SEO". *(medium)*
 
 ---

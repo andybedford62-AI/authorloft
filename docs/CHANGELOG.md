@@ -13,6 +13,12 @@ line rather than listing every commit.
 
 ---
 
+## December 2, 2026 — Super admin menu regrouped (dev/staging)
+
+- **"What's new" banner stands out:** deep blue background, gold bottom border and gold button, a "New" badge, white title. The old pale gold matched the cream admin page.
+- **Platform menu regrouped** (27 → 23 links): Authors; Plans & Billing; Site Content (Blog & News, Guides, Help Articles, FAQs, Resources, Content Categories); Audience & Social (News Subscribers, Resource Downloads, Social Media, Social Promote); Platform (Genres, Course Categories, Platform Legal, Platform Settings). All groups open by default. No URLs changed.
+- **Social Promote is one menu link with five tabs** (Platforms, Promo Types, Prompts & Test, Generation Log, Settings) via a shared layout; `/super-admin/social-promote` now opens Platforms instead of a 404. Plan: section E of `docs/ADMIN_MENU_SIMPLIFICATION_PLAN.md`.
+
 ## December 2, 2026 — Simpler admin menu
 
 - **Admin menu shows only what an author creates.** Books, Courses and Music items appear when the author signed up for that type, has any content of it (drafts included), or ticked it in the new **Settings → Account → What do you create?** (new `Author.adminContentTypes`, migration `20261202_author_admin_content_types`). A type with content can't be unticked. "+ Add …" link under Content. Hidden pages still open by URL and are listed in Cmd/Ctrl+K as "Not in your menu". Super admins see everything on their own account and the author's menu while impersonating.

@@ -36,13 +36,13 @@ import {
   SlidersHorizontal,
   Send,
   Award,
-  Layers,
   ListChecks,
   Package,
   GraduationCap,
   Music,
   Gift,
   FileImage,
+  MessageCircleQuestion,
 } from "lucide-react";
 
 // Nav data shared between the sidebar and the command-palette search — a
@@ -211,52 +211,48 @@ export const SUPER_ADMIN_GROUPS: NavGroup[] = [
   {
     key: "sa-authors", label: "Authors", defaultOpen: true,
     items: [
-      { href: "/super-admin/authors",         label: "All Authors",     icon: Users },
-      { href: "/super-admin/access-requests", label: "Access Requests", icon: Inbox },
-      { href: "/super-admin/support-tickets",  label: "Support Tickets", icon: LifeBuoy },
-      { href: "/super-admin/announcements",    label: "Announcements",   icon: Megaphone },
+      { href: "/super-admin/authors",         label: "All Authors",     icon: Users     },
+      { href: "/super-admin/access-requests", label: "Access Requests", icon: Inbox     },
+      { href: "/super-admin/support-tickets", label: "Support Tickets", icon: LifeBuoy  },
+      { href: "/super-admin/announcements",   label: "Announcements",   icon: Megaphone },
     ],
   },
   {
-    key: "sa-billing", label: "Billing & Plans", defaultOpen: false,
+    key: "sa-billing", label: "Plans & Billing", defaultOpen: true,
     items: [
-      { href: "/super-admin/plans",          label: "Plans",         icon: CreditCard        },
-      { href: "/super-admin/coupons",        label: "Coupons",       icon: Ticket            },
-      { href: "/super-admin/feature-config", label: "Feature Gates", icon: SlidersHorizontal },
-      { href: "/super-admin/badges",         label: "Achievement Badges", icon: Award        },
+      { href: "/super-admin/plans",          label: "Plans",              icon: CreditCard        },
+      { href: "/super-admin/coupons",        label: "Coupons",            icon: Ticket            },
+      { href: "/super-admin/feature-config", label: "Feature Gates",      icon: SlidersHorizontal },
+      { href: "/super-admin/badges",         label: "Achievement Badges", icon: Award             },
     ],
   },
   {
-    key: "sa-marketing", label: "Marketing", defaultOpen: false,
+    key: "sa-content", label: "Site Content", defaultOpen: true,
     items: [
-      { href: "/super-admin/blog",               label: "Blog & News",        icon: Newspaper },
-      { href: "/super-admin/subscribers",        label: "News Subscribers",   icon: Mail      },
-      { href: "/super-admin/guides",             label: "Guides",             icon: BookText   },
-      { href: "/super-admin/resources",          label: "Resources",          icon: Globe     },
-      { href: "/super-admin/resource-downloads", label: "Resource Downloads", icon: Download   },
-      { href: "/super-admin/categories",         label: "Content Categories", icon: FolderTree },
-      { href: "/super-admin/social",             label: "Social Media",       icon: Share2     },
-      { href: "/super-admin/faqs",               label: "FAQs",               icon: HelpCircle },
-    ],
-  },
-  {
-    key: "sa-social-promote", label: "Social Promote", defaultOpen: false,
-    items: [
-      { href: "/super-admin/social-promote/platforms",   label: "Platforms",       icon: Share2     },
-      { href: "/super-admin/social-promote/promo-types", label: "Promo Types",     icon: Layers     },
-      { href: "/super-admin/social-promote/prompts",     label: "Prompts & Test",  icon: Sparkles   },
-      { href: "/super-admin/social-promote/log",         label: "Generation Log",  icon: ListChecks },
-      { href: "/super-admin/social-promote/settings",    label: "Settings",        icon: Settings   },
-    ],
-  },
-  {
-    key: "sa-platform", label: "Platform", defaultOpen: false,
-    items: [
-      { href: "/admin/genres",           label: "Genres",             icon: Tag        },
-      { href: "/admin/course-categories",label: "Course Categories",  icon: FolderTree },
+      { href: "/super-admin/blog",       label: "Blog & News",        icon: Newspaper  },
+      { href: "/super-admin/guides",     label: "Guides",             icon: BookText   },
       { href: "/super-admin/help",       label: "Help Articles",      icon: HelpCircle },
-      { href: "/super-admin/legal",      label: "Platform Legal",     icon: Shield     },
-      { href: "/super-admin/settings",   label: "Platform Settings",  icon: Settings   },
+      { href: "/super-admin/faqs",       label: "FAQs",               icon: MessageCircleQuestion },
+      { href: "/super-admin/resources",  label: "Resources",          icon: Globe      },
+      { href: "/super-admin/categories", label: "Content Categories", icon: FolderTree },
+    ],
+  },
+  {
+    key: "sa-audience", label: "Audience & Social", defaultOpen: true,
+    items: [
+      { href: "/super-admin/subscribers",        label: "News Subscribers",   icon: Mail     },
+      { href: "/super-admin/resource-downloads", label: "Resource Downloads", icon: Download },
+      { href: "/super-admin/social",             label: "Social Media",       icon: Share2   },
+      { href: "/super-admin/social-promote",     label: "Social Promote",     icon: Sparkles },
+    ],
+  },
+  {
+    key: "sa-platform", label: "Platform", defaultOpen: true,
+    items: [
+      { href: "/admin/genres",            label: "Genres",            icon: Tag        },
+      { href: "/admin/course-categories", label: "Course Categories", icon: FolderTree },
+      { href: "/super-admin/legal",       label: "Platform Legal",    icon: Shield     },
+      { href: "/super-admin/settings",    label: "Platform Settings", icon: Settings   },
     ],
   },
 ];

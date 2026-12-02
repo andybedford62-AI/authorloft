@@ -135,3 +135,41 @@ describe("PATCH /api/admin/content-types", () => {
     expect(update).toHaveBeenCalledWith({ where: { id: "a1" }, data: { adminContentTypes: ["books", "music"] } });
   });
 });
+
+// ── Super admin menu (E) ──────────────────────────────────────────────────────
+import { readdirSync, existsSync } from "node:fs";
+import { join } from "node:path";
+import { SUPER_ADMIN_GROUPS, SUPER_ADMIN_PINNED_ITEMS } from "@/lib/admin-nav-groups";
+import { SOCIAL_PROMOTE_TABS, activeSocialPromoteTab } from "@/lib/social-promote-tabs";
+
+vi.mock("next/navigation", () => ({ redirect: (url: string) => { throw new Error(`REDIRECT ${url}`); } }));
+import SocialPromotePage from "@/app/(super-admin)/super-admin/social-promote/page";
+
+describe("super admin menu", () => {
+  const hrefs = [...SUPER_ADMIN_PINNED_ITEMS, ...SUPER_ADMIN_GROUPS.flatMap((g) => g.items)].map((i) => i.href);
+
+  it("every super admin page is in the menu exactly once", () => {
+    const dir = join(process.cwd(), "src/app/(super-admin)/super-admin");
+    const pages = readdirSync(dir, { withFileTypes: true })
+      .filter((d) => d.isDirectory() && existsSync(join(dir, d.name, "page.tsx")))
+      .map((d) => `/super-admin/${d.name}`);
+    expect(new Set(hrefs).size).toBe(hrefs.length);
+    for (const p of pages) expect(hrefs).toContain(p);
+  });
+
+  it("Social Promote is one link, not five", () => {
+    expect(hrefs).toContain("/super-admin/social-promote");
+    expect(hrefs.filter((h) => h.startsWith("/super-admin/social-promote/"))).toEqual([]);
+  });
+
+  it("/super-admin/social-promote opens the first tab", () => {
+    expect(() => SocialPromotePage()).toThrow("REDIRECT /super-admin/social-promote/platforms");
+  });
+
+  it("the tab for the current path is active", () => {
+    expect(activeSocialPromoteTab("/super-admin/social-promote/log")).toBe(SOCIAL_PROMOTE_TABS[3].href);
+    expect(activeSocialPromoteTab("/super-admin/social-promote/promo-types/x")).toBe(SOCIAL_PROMOTE_TABS[1].href);
+    expect(activeSocialPromoteTab("/super-admin/social-promote/logs")).toBeNull();
+    expect(activeSocialPromoteTab("/super-admin/authors")).toBeNull();
+  });
+});

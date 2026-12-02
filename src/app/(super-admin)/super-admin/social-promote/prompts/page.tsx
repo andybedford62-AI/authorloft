@@ -26,7 +26,7 @@ export default async function SocialPromotePromptsPage() {
   return (
     <div className="space-y-6 max-w-6xl">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">Social Promote — Prompts</h1>
+        <h2 className="text-lg font-semibold text-gray-900">Prompts</h2>
         <p className="text-sm text-gray-500 mt-1">
           Edit any promo type's prompt template and test-fire it live against the AI before saving. The test runs
           against your own super-admin account, so it's billed to the platform but not counted toward any author's

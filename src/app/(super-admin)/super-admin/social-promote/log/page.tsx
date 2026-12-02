@@ -43,7 +43,7 @@ export default async function SocialPromoteLogPage() {
   return (
     <div className="space-y-6 max-w-7xl">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">Social Promote — Generation Log</h1>
+        <h2 className="text-lg font-semibold text-gray-900">Generation Log</h2>
         <p className="text-sm text-gray-500 mt-1">
           Every AI generation is logged here for analytics, abuse detection, and debugging. Use the filters below
           to drill into a specific author, platform, or promo type. Authors only ever see their own outputs.

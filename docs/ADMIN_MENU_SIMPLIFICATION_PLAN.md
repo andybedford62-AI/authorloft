@@ -119,8 +119,56 @@ Approximate link counts after A + C: book author ~28, book + courses + music (An
 
 `docs/CHANGELOG.md`, `docs/FEATURE_BACKLOG.md` (move to Shipped), Help Centre articles above, the work log. `/features` and `FEATURE_MATRIX.md` are not affected (no plan-tier change).
 
+## E. Super admin menu regroup (built Dec 2 2026, on dev/staging)
+
+Since B, the super admin menu shows on its own (Platform mode), so this is about finding things inside it.
+
+### Today (27 links: 1 pinned + 26 in 5 groups)
+
+- **Authors:** All Authors, Access Requests, Support Tickets, Announcements
+- **Billing & Plans:** Plans, Coupons, Feature Gates, Achievement Badges
+- **Marketing (8):** Blog & News, News Subscribers, Guides, Resources, Resource Downloads, Content Categories, Social Media, FAQs — site content mixed with audience lists
+- **Social Promote (5):** Platforms, Promo Types, Prompts & Test, Generation Log, Settings — five links to configure one feature
+- **Platform:** Genres, Course Categories, Help Articles, Platform Legal, Platform Settings — Help Articles is site content
+
+### Proposed (23 links: 1 pinned + 22 in 5 groups)
+
+| Group | Items |
+|---|---|
+| Pinned | Platform Dashboard |
+| Authors | All Authors, Access Requests, Support Tickets, Announcements *(unchanged)* |
+| Plans & Billing | Plans, Coupons, Feature Gates, Achievement Badges *(renamed from Billing & Plans)* |
+| Site Content | Blog & News, Guides, Help Articles, FAQs, Resources, Content Categories |
+| Audience & Social | News Subscribers, Resource Downloads, Social Media, **Social Promote** (one link) |
+| Platform | Genres, Course Categories, Platform Legal, Platform Settings |
+
+- All groups open by default (the Platform menu now stands alone and fits); open/closed choices still remembered, under new `admin-nav-v2-sa-*` keys so the new defaults apply once.
+- Help Articles moves from Platform to Site Content (it is public help content, next to FAQs and Guides).
+- No URLs change. Cmd/Ctrl+K picks up the new list automatically.
+
+### Social Promote as one page with tabs
+
+- New `src/app/(super-admin)/super-admin/social-promote/layout.tsx`: heading "Social Promote" and a tab bar of links — **Platforms · Promo Types · Prompts & Test · Generation Log · Settings** — to the existing five routes. The active tab follows the URL, so the links already in use keep working: the abuse-check email (`/social-promote/log`) and the Prompts panel's links into Promo Types.
+- New `social-promote/page.tsx`: redirects `/super-admin/social-promote` (404 today) to `/platforms`.
+- Each page's `Social Promote — X` heading becomes a smaller `X` subheading under the shared one.
+- The menu item `/super-admin/social-promote` is active on every tab (existing `startsWith(href + "/")` rule).
+
+### Tests
+
+- Every super admin page is in the menu exactly once (list of hrefs), and the Social Promote subpages are not separate menu items.
+- `/super-admin/social-promote` redirects to `/platforms`.
+- Tab bar: the tab for the current path is marked active (pure helper, e.g. `activeSocialPromoteTab(pathname)`).
+
+### Verify on staging
+
+- Platform menu shows 5 groups, all open; Social Promote is one link and all five tabs work.
+- The Generation Log link in the abuse-check email still opens the Log tab.
+
+### Docs when shipped
+
+`docs/CHANGELOG.md`, `docs/FEATURE_BACKLOG.md` (move E to Shipped), work log. No Help Centre or `/features` changes (super admin only).
+
 ## Later (not in this plan)
 
-- **E. Super admin regroup:** Authors / Plans & Billing / Site Content / Audience & Social / Platform; Social Promote's 5 pages become one page with tabs.
 - **F. Page merges:** Appearance + Branding into "Design"; Search Engines + SEO Audit into "SEO".
 - Hide Getting Started once its checklist is complete.

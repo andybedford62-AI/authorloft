@@ -250,7 +250,8 @@ function SuperNavGroupSection({
   pathname: string;
   t: ReturnType<typeof tokens>;
 }) {
-  const storageKey = `admin-nav-${group.key}`;
+  // v2: the Dec 2026 regroup opens every group by default; old saved states don't carry over.
+  const storageKey = `admin-nav-v2-${group.key}`;
   const [open, setOpen] = useState(() => {
     if (typeof window === "undefined") return group.defaultOpen;
     const saved = localStorage.getItem(storageKey);

@@ -17,7 +17,7 @@ export default async function SocialPromoteSettingsPage() {
   return (
     <div className="space-y-6 max-w-3xl">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">Social Promote — Settings</h1>
+        <h2 className="text-lg font-semibold text-gray-900">Settings</h2>
         <p className="text-sm text-gray-500 mt-1">
           Platform-wide controls for the AI social post generator. The kill switch here is the primary safety
           control. An env-level kill switch (<code className="bg-gray-100 px-1 rounded">SOCIAL_PROMOTE_KILL_SWITCH</code>)

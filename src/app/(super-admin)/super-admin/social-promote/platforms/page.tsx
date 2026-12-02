@@ -15,7 +15,7 @@ export default async function SocialPromotePlatformsPage() {
   return (
     <div className="space-y-6 max-w-5xl">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">Social Promote — Platforms</h1>
+        <h2 className="text-lg font-semibold text-gray-900">Platforms</h2>
         <p className="text-sm text-gray-500 mt-1">
           Configure which social platforms authors can generate posts for. Character limits, hashtag style, and
           per-platform prompt addenda are all applied at generation time. Premium-only platforms are hidden from

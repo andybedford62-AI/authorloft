@@ -19,7 +19,7 @@ export default async function SocialPromotePromoTypesPage() {
   return (
     <div className="space-y-6 max-w-5xl">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">Social Promote — Promo Types</h1>
+        <h2 className="text-lg font-semibold text-gray-900">Promo Types</h2>
         <p className="text-sm text-gray-500 mt-1">
           Promo types are the templates authors pick from (e.g. "New Release", "Sale", "Behind-the-Scenes"). Each
           one carries its own prompt template, context restrictions, and platform restrictions. Empty restriction
