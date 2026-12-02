@@ -1,6 +1,5 @@
-import { describe, it, expect, afterEach } from "vitest";
+import { describe, it, expect } from "vitest";
 import { exportBlockers, buildPressKit, fitSentences, bookPageIsbn, socialHandle, plainText, type PressKitAuthor, type PressKitBook } from "@/lib/press-kit-data";
-import { isPressKitPreview } from "@/lib/press-kit-access";
 import { pressKitSchema } from "@/lib/schemas/press-kit";
 
 const book: PressKitBook = {
@@ -54,22 +53,6 @@ describe("helpers", () => {
 
   it("strips HTML without double-decoding", () => {
     expect(plainText("<p>A &amp;lt; B</p>")).toBe("A &lt; B");
-  });
-});
-
-describe("isPressKitPreview", () => {
-  const before = process.env.PRESS_KIT_PREVIEW_AUTHORS;
-  afterEach(() => {
-    if (before === undefined) delete process.env.PRESS_KIT_PREVIEW_AUTHORS;
-    else process.env.PRESS_KIT_PREVIEW_AUTHORS = before;
-  });
-
-  it("is off when unset and matches listed slugs only", () => {
-    delete process.env.PRESS_KIT_PREVIEW_AUTHORS;
-    expect(isPressKitPreview("apbedford")).toBe(false);
-    process.env.PRESS_KIT_PREVIEW_AUTHORS = " APBedford , other";
-    expect(isPressKitPreview("apbedford")).toBe(true);
-    expect(isPressKitPreview("apb")).toBe(false);
   });
 });
 

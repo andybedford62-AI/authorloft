@@ -36,7 +36,6 @@ interface SidebarProps {
   planTier?:     string;
   featureGates?: Record<string, string>;
   adminTheme?:   "dark" | "light";
-  showPressKit?: boolean;
 }
 
 // ── Theme token helper ───────────────────────────────────────────────────────
@@ -117,7 +116,7 @@ function LockedNavItem({
 // ── Collapsible group ────────────────────────────────────────────────────────
 
 function NavGroupSection({
-  group, pathname, unreadMessages, isSuperAdmin, planTier, featureGates, showPressKit, t,
+  group, pathname, unreadMessages, isSuperAdmin, planTier, featureGates, t,
 }: {
   group: NavGroup;
   pathname: string;
@@ -125,7 +124,6 @@ function NavGroupSection({
   isSuperAdmin: boolean;
   planTier: string;
   featureGates: Record<string, string>;
-  showPressKit: boolean;
   t: ReturnType<typeof tokens>;
 }) {
   const storageKey = `admin-nav-${group.key}`;
@@ -153,7 +151,6 @@ function NavGroupSection({
 
   // Hide items marked DISABLED; show everything else (locked or unlocked)
   const visibleItems = group.items.filter((it) => {
-    if (it.pressKitOnly && !showPressKit) return false;
     const key      = it.gateKey ?? it.href;
     const required = featureGates[key] ?? DEFAULT_GATES[key] ?? "FREE";
     return required !== "DISABLED";
@@ -301,7 +298,6 @@ export function AdminSidebar({
   planTier = "FREE",
   featureGates = {},
   adminTheme = "light",
-  showPressKit = false,
 }: SidebarProps) {
   const pathname = usePathname();
   const [unreadMessages, setUnreadMessages] = useState(0);
@@ -366,7 +362,6 @@ export function AdminSidebar({
           planTier={planTier}
           featureGates={featureGates}
           adminTheme={adminTheme}
-          showPressKit={showPressKit}
         />
 
         {/* Dashboard & Analytics — always visible, pinned, no group */}
@@ -399,7 +394,6 @@ export function AdminSidebar({
             isSuperAdmin={isSuperAdmin}
             planTier={planTier}
             featureGates={featureGates}
-            showPressKit={showPressKit}
             t={t}
           />
         ))}

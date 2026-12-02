@@ -34,10 +34,9 @@ interface CommandPaletteProps {
   planTier:     string;
   featureGates: Record<string, string>;
   adminTheme:   "dark" | "light";
-  showPressKit?: boolean;
 }
 
-export function CommandPalette({ isSuperAdmin, planTier, featureGates, adminTheme, showPressKit = false }: CommandPaletteProps) {
+export function CommandPalette({ isSuperAdmin, planTier, featureGates, adminTheme }: CommandPaletteProps) {
   const router = useRouter();
   const dark = adminTheme === "dark";
 
@@ -71,7 +70,6 @@ export function CommandPalette({ isSuperAdmin, planTier, featureGates, adminThem
 
   const allItems: SearchResult[] = useMemo(() => {
     const adminItems = flatten(NAV_GROUPS, ADMIN_PINNED_ITEMS, "Admin", "admin")
-      .filter(it => !it.pressKitOnly || showPressKit)
       .filter(it => {
         const key = it.gateKey ?? it.href;
         return (featureGates[key] ?? DEFAULT_GATES[key] ?? "FREE") !== "DISABLED";
@@ -104,7 +102,7 @@ export function CommandPalette({ isSuperAdmin, planTier, featureGates, adminThem
       });
 
     return [...adminItems, ...superItems, ...extraItems];
-  }, [isSuperAdmin, planTier, featureGates, showPressKit]);
+  }, [isSuperAdmin, planTier, featureGates]);
 
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();

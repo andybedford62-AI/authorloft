@@ -90,6 +90,7 @@ Early bird / founding member discount available to FREE users within a configura
 | **Newsletter Campaigns** (send to subscribers; starter + saved templates, autosaved drafts, send-test-to-me, scheduled sends; Courses / Music / Blog interest tags with one-click announce for new courses, releases and posts; new-track notices for music lists, manual or opt-in daily auto) | ✅ | ✅ | ✅ |
 | **Newsletter Integration** (3rd-party) | ❌ | ✅ (Resend, etc.) | ✅ (Resend, etc.) |
 | **Media Kit Page** (press kit for interviews, downloadable PDF with stats) | ❌ | ✅ | ✅ |
+| **Book Promo** (one-page promo image + PDF per book: cover, blurb, QR code, social links, six colour palettes; own Feature Gate `/admin/press-kit` set in Super Admin, default STANDARD; opened to all Dec 2 2026) | ❌ | ✅ | ✅ |
 | **Contact Support Form** (reach platform) | ✅ | ✅ | ✅ |
 | **Reader Feedback Dashboard** (moderate ratings) | ✅ | ✅ | ✅ |
 | **Testimonials Display** (social proof on site) | ✅ | ✅ | ✅ |
@@ -129,7 +130,6 @@ Early bird / founding member discount available to FREE users within a configura
 | **Buyer follow-up from Sales** ("Thank & ask for feedback" on each completed book/bundle/course order: pre-filled, editable message + a "Rate …" button per item linking to the book/course review form; sent once per order, "Send again" is explicit; replies go to the author; timing hint, never blocks) | ❌ | ✅ | ✅ |
 | **Site Traffic Analytics** (PostHog: page views, referrers, countries — 7/30/90d; `/admin/analytics`) | ✅ | ✅ | ✅ |
 | **Deep Reading Engagement Analytics** (per-chapter/page read depth & retention, beyond site-traffic pageviews) | ❌ | ❌ | Roadmap |
-| **Book Promo** (per-book one-page promo, PNG/PDF; built Dec 1 2026, preview-only for apbedford via `PRESS_KIT_PREVIEW_AUTHORS`; own Feature Gate `/admin/press-kit`, default STANDARD, since Dec 2 2026; add a real matrix row and remove from roadmap when opened to all) | ❌ | Roadmap | Roadmap |
 | **Review Monitoring** (aggregate Amazon/Goodreads scores) | ❌ | ❌ | Roadmap |
 
 ---
@@ -204,7 +204,7 @@ Early bird / founding member discount available to FREE users within a configura
 |---------|------------|-----|-------|
 | **Book Launch Mode** | STANDARD/PREMIUM | In progress | Countdown timer on book page, launch checklist, social copy toolkit |
 | **Per-Author Social Posting** | PREMIUM | Roadmap | Authors post to their own Instagram/X/Facebook from dashboard (OAuth per author) |
-| **Shareable Promo Graphics** | STANDARD/PREMIUM | Roadmap | Auto-generate book promo image sized for social platforms |
+| **Shareable Promo Graphics** | STANDARD/PREMIUM | Shipped as Book Promo (Dec 2 2026) | Per-book promo image + PDF; see Book Promo row |
 | **Email List Builder** | PREMIUM | Roadmap | Drag-drop forms, automation sequences |
 | **Deep Reading Engagement Analytics** | PREMIUM | Roadmap | Per-chapter/page read depth & retention (distinct from the live Site Traffic Analytics — see Analytics & Sales) |
 | **Review Monitoring** | PREMIUM | Roadmap | Aggregate Amazon, Goodreads reviews |

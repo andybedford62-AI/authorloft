@@ -1,11 +1,11 @@
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
 import Link from "next/link";
 import { Newspaper, Download } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { getAdminAuthorId } from "@/lib/admin-auth";
 import { paletteKey } from "@/lib/press-kit-palettes";
 import { checkFeatureAccess } from "@/lib/feature-gates-server";
-import { BOOK_PROMO_GATE, bookPromoLockedMessage, isPressKitPreview } from "@/lib/press-kit-access";
+import { BOOK_PROMO_GATE, bookPromoLockedMessage } from "@/lib/press-kit-access";
 import { bookPageIsbn, buildPressKit, exportBlockers, parseHighlights } from "@/lib/press-kit-data";
 import { loadPressKit } from "@/lib/press-kit-load";
 import { PressKitFlyerPanel } from "@/components/admin/press-kit-flyer-panel";
@@ -25,7 +25,6 @@ export default async function AdminPressKitPage({
     select: { slug: true, plan: { select: { tier: true, mediaKitEnabled: true } } },
   });
   if (!author) redirect("/login");
-  if (!isPressKitPreview(author.slug)) notFound();
   const access = await checkFeatureAccess(BOOK_PROMO_GATE, author.plan?.tier);
 
   const heading = (

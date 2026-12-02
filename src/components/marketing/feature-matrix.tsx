@@ -1,6 +1,7 @@
 "use client";
 
 import type { PlanData } from "./pricing-section";
+import { TIER_RANK } from "@/lib/feature-gates";
 
 export type FeatureMatrixPlanData = PlanData & {
   bookstoreListingEnabled: boolean;
@@ -37,7 +38,13 @@ function formatStorage(mb: number | null | undefined): string {
   return mb >= 1000 ? `${Math.round(mb / 1000)} GB` : `${mb} MB`;
 }
 
-function buildFeatureRows(plans: FeatureMatrixPlanData[], aiCap: number): FeatureRow[] {
+/** ✓ when `tier` meets a Feature Gates minimum (DISABLED = nobody). */
+function meetsGate(tier: string, required: string): string {
+  if (required === "DISABLED") return "—";
+  return (TIER_RANK[tier] ?? 0) >= (TIER_RANK[required] ?? 0) ? "✓" : "—";
+}
+
+export function buildFeatureRows(plans: FeatureMatrixPlanData[], aiCap: number, bookPromoTier = "STANDARD"): FeatureRow[] {
   const free = planByTier(plans, "FREE");
   const standard = planByTier(plans, "STANDARD");
   const premium = planByTier(plans, "PREMIUM");
@@ -440,6 +447,14 @@ function buildFeatureRows(plans: FeatureMatrixPlanData[], aiCap: number): Featur
           },
         },
         {
+          name: "Book Promo (one-page promo image + PDF per book)",
+          tiers: {
+            FREE: meetsGate("FREE", bookPromoTier),
+            STANDARD: meetsGate("STANDARD", bookPromoTier),
+            PREMIUM: meetsGate("PREMIUM", bookPromoTier),
+          },
+        },
+        {
           name: "Testimonials Display",
           tiers: { FREE: "✓", STANDARD: "✓", PREMIUM: "✓" },
         },
@@ -453,10 +468,11 @@ function buildFeatureRows(plans: FeatureMatrixPlanData[], aiCap: number): Featur
 interface FeatureMatrixProps {
   plans: FeatureMatrixPlanData[];
   defaultAiUsageCap?: number;
+  bookPromoTier?: string; // Super Admin Feature Gates minimum for Book Promo
 }
 
-export function FeatureMatrix({ plans, defaultAiUsageCap = 20 }: FeatureMatrixProps) {
-  const featureRows = buildFeatureRows(plans, defaultAiUsageCap);
+export function FeatureMatrix({ plans, defaultAiUsageCap = 20, bookPromoTier = "STANDARD" }: FeatureMatrixProps) {
+  const featureRows = buildFeatureRows(plans, defaultAiUsageCap, bookPromoTier);
   const tiers = ["FREE", "STANDARD", "PREMIUM"];
 
   return (
@@ -536,7 +552,6 @@ export function FeatureMatrix({ plans, defaultAiUsageCap = 20 }: FeatureMatrixPr
               { name: "Author Mobile App", desc: "Native iOS / Android app for managing your AuthorLoft from anywhere" },
               { name: "Author Social Scheduling", desc: "Connect your own accounts and auto-publish posts on a schedule (Social Promote today generates ready-to-paste post copy, but doesn't connect accounts or publish for you)" },
               { name: "Email List Builder", desc: "Drag-and-drop signup forms and automated email sequences" },
-              { name: "Book Promo", desc: "A one-page, share-ready promo image and PDF for each book, with your cover, blurb, QR code and social links" },
               { name: "Review Monitoring", desc: "Aggregate reviews from Amazon and Goodreads" },
               { name: "Native PDF Flipbook", desc: "A smoother, mobile-friendly flipbook reader, built into the page instead of an external embed link" },
               { name: "Two-Factor Authentication", desc: "Extra account security for every plan" },

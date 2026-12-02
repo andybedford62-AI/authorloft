@@ -17,7 +17,6 @@ interface AdminShellProps {
   adminTheme:    "dark" | "light";
   bg: { header: string; headerBorder: string };
   headerBadge?:  React.ReactNode;
-  showPressKit?: boolean;
   children:      React.ReactNode;
 }
 
@@ -31,7 +30,6 @@ export function AdminShell({
   adminTheme,
   bg,
   headerBadge,
-  showPressKit,
   children,
 }: AdminShellProps) {
   const [open, setOpen] = useState(false);
@@ -70,7 +68,6 @@ export function AdminShell({
           planTier={planTier}
           featureGates={featureGates}
           adminTheme={adminTheme}
-          showPressKit={showPressKit}
         />
       </div>
 

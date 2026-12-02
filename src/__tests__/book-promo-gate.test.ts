@@ -7,6 +7,7 @@ import { checkFeatureAccess } from "@/lib/feature-gates-server";
 import { DEFAULT_GATES, FEATURE_PLAN_MAP } from "@/lib/feature-gates";
 import { BOOK_PROMO_GATE, bookPromoLockedMessage } from "@/lib/press-kit-access";
 import { NAV_GROUPS } from "@/lib/admin-nav-groups";
+import { buildFeatureRows } from "@/components/marketing/feature-matrix";
 
 const savedGates = (gates: Record<string, string> | null) =>
   findUnique.mockResolvedValue(gates ? { id: "singleton", gates } : null);
@@ -42,6 +43,14 @@ describe("Book Promo gate", () => {
   it("DISABLED blocks every tier", async () => {
     savedGates({ [BOOK_PROMO_GATE]: "DISABLED" });
     expect((await checkFeatureAccess(BOOK_PROMO_GATE, "PREMIUM")).allowed).toBe(false);
+  });
+
+  it("/features row follows the gate tier", () => {
+    const row = (tier?: string) =>
+      buildFeatureRows([], 20, tier).flatMap((r) => r.features).find((f) => f.name.startsWith("Book Promo"))!.tiers;
+    expect(row()).toEqual({ FREE: "—", STANDARD: "✓", PREMIUM: "✓" });
+    expect(row("PREMIUM")).toEqual({ FREE: "—", STANDARD: "—", PREMIUM: "✓" });
+    expect(row("DISABLED")).toEqual({ FREE: "—", STANDARD: "—", PREMIUM: "—" });
   });
 
   it("locked message names the required tier", () => {

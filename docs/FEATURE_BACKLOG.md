@@ -121,7 +121,8 @@ Sprint 1 shipped June 12, 2026 (see Shipped section). Open follow-ons:
 - [ ] **Affiliate payouts** — earnings accrue in `AffiliateReferral.earningsCents` but there's no payout mechanism yet (Stripe Connect transfer or manual "mark as paid"). *(medium)*
 - [ ] **Book Promo — AI art prompt** — "Copy art prompt" button that fills a background-art prompt (no text, portrait 4:5) from the book. The `scene` and `mood` columns on `BookPressKit` are kept for it; their form boxes were hidden Dec 1, 2026. Spec has the prompt text. *(small)*
 - [x] **Book Promo — colour palettes** — six presets per book (Classic Gold default, Noir Crimson, Rose & Plum, Cyan & Indigo, Emerald, Sunny Skies). *(done Dec 1, 2026)*
-- [ ] **Book Promo — open to all authors** — remove the `PRESS_KIT_PREVIEW_AUTHORS` gate (`press-kit-access.ts`); the plan tier is already set in Super Admin → Feature Gates → Book Promo (Dec 2, 2026). If Book Promo and Media Kit end up on different tiers, the "Media email" export blocker links to /admin/media-kit, which a Book-Promo-only author can't open. Add a row to `buildFeatureRows()` + `FEATURE_MATRIX.md`, remove it from "On the Roadmap", and decide keep/replace vs the Media Kit. *(small)*
+- [ ] **Book Promo — tier mismatch with Media Kit** — if Book Promo's Feature Gate is set lower than Media Kit's, the "Media email" export blocker links to /admin/media-kit, which those authors can't open. Only matters if the two gates diverge. *(small)*
+- [ ] **Book Promo vs Media Kit** — decide whether Book Promo stays beside the Media Kit or replaces it. *(decision)*
 - [ ] **Book Promo — check live domain** — QR code and website line show the author's live domain (staging shows `*.staging.authorloft.com`). *(small)*
 - [ ] **Book Promo — "Draft with AI"** — tagline and highlights drafted from the book (Premium). *(medium)*
 - [ ] **Book Promo — more palettes / author-chosen colours** — add genres on request (e.g. Historical, Horror, Cozy). *(small)*
@@ -391,6 +392,7 @@ From a Sept 29, 2026 audit against a "6 legal traps for AI-built apps" checklist
 
 ## Shipped (for reference)
 
+- ✅ **Book Promo open to all paid authors** — preview list removed; access set by its own Super Admin Feature Gate (default Standard); row on /features. (December 2, 2026)
 - ✅ **Buyer follow-up from the Sales page** — "Thank & ask for feedback" per completed order: pre-filled editable message, a "Rate …" button per book/course linking straight into the review form, sent once per order (`Order.followUpSentAt`), replies to the author. (November 24, 2026, dev/staging)
 - ✅ **Author buyer thank-you note** — Settings → Communications: author's own message in the order confirmation (books, bundles) and paid course access emails; `{{firstName}}`; replies go to the author; "Send me a test". `Author.thankYouMessage`. (November 24, 2026, dev/staging)
 - ✅ **Self-hosted site fonts** — Inter + Playfair Display from `@fontsource-variable` instead of `next/font/google`, so builds never download fonts (a failed Google Fonts fetch broke a prod build Sept 26). (September 26, 2026)

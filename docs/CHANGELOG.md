@@ -13,7 +13,10 @@ line rather than listing every commit.
 
 ---
 
-## December 2, 2026 — Book Promo gets its own Feature Gate; security updates
+## December 2, 2026 — Book Promo opened to all paid authors; own Feature Gate; security updates
+
+- **Book Promo is open to every author whose plan meets its Feature Gate** (Standard and Premium by default). The `PRESS_KIT_PREVIEW_AUTHORS` preview list is removed from the sidebar, Cmd/Ctrl+K search, page, APIs and `required-env.json`.
+- `/features` has a Book Promo row (ticks follow the Super Admin gate) and it's off "On the Roadmap". Saving Feature Gates now refreshes `/features` straight away.
 
 - Book Promo now has its own row in Super Admin → Feature Gates (default Standard), separate from Media Kit. Sidebar, page and all three API routes read it server-side (`checkFeatureAccess` in `src/lib/feature-gates-server.ts`); the locked message names the required tier. The preview list (`PRESS_KIT_PREVIEW_AUTHORS`) still applies on top.
 - The "Open Media Kit PDF" button on Book Promo only shows when the plan includes Media Kit.

@@ -8,6 +8,9 @@ import { MarketingNav } from "@/components/marketing/marketing-nav";
 import type { Metadata } from "next";
 import { getOgImage } from "@/lib/seo-config";
 import { LANDING_PAGES, LANDING_PAGE_SLUGS } from "@/lib/landing-page-data";
+import { DEFAULT_GATES } from "@/lib/feature-gates";
+import { getFeatureGates } from "@/lib/feature-gates-server";
+import { BOOK_PROMO_GATE } from "@/lib/press-kit-access";
 
 export const revalidate = 3600;
 
@@ -34,7 +37,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 async function getActivePlans() {
-  const [plans, config] = await Promise.all([
+  const [plans, config, gates] = await Promise.all([
     prisma.plan.findMany({
     where: { isActive: true },
     select: {
@@ -70,8 +73,11 @@ async function getActivePlans() {
       orderBy: { sortOrder: "asc" },
     }),
     prisma.systemConfig.findUnique({ where: { id: "main" }, select: { defaultAiUsageCap: true } }),
+    getFeatureGates(),
   ]);
-  return { plans, defaultAiUsageCap: config?.defaultAiUsageCap ?? 20 };
+  // Book Promo has no Plan field; its tier comes from Super Admin → Feature Gates.
+  const bookPromoTier = gates[BOOK_PROMO_GATE] ?? DEFAULT_GATES[BOOK_PROMO_GATE] ?? "STANDARD";
+  return { plans, defaultAiUsageCap: config?.defaultAiUsageCap ?? 20, bookPromoTier };
 }
 
 const BASE = `https://www.${process.env.NEXT_PUBLIC_PLATFORM_DOMAIN ?? "authorloft.com"}`;
@@ -123,7 +129,7 @@ const breadcrumbLd = {
 };
 
 export default async function FeaturesPage() {
-  const { plans, defaultAiUsageCap } = await getActivePlans().catch(() => ({ plans: [], defaultAiUsageCap: 20 }));
+  const { plans, defaultAiUsageCap, bookPromoTier } = await getActivePlans().catch(() => ({ plans: [], defaultAiUsageCap: 20, bookPromoTier: "STANDARD" }));
 
   return (
     <div className="min-h-screen bg-vault-bg">
@@ -155,7 +161,7 @@ export default async function FeaturesPage() {
       {/* Feature Matrix */}
       <section className="px-4 py-16 max-w-5xl mx-auto">
         {plans.length > 0 ? (
-          <FeatureMatrix plans={plans} defaultAiUsageCap={defaultAiUsageCap} />
+          <FeatureMatrix plans={plans} defaultAiUsageCap={defaultAiUsageCap} bookPromoTier={bookPromoTier} />
         ) : (
           <div className="text-center py-20 text-vault-mute">
             <p>Feature data is being loaded. Check back soon.</p>

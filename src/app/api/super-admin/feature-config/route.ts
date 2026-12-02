@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { TIER_RANK, FEATURE_PLAN_MAP } from "@/lib/feature-gates";
 import { requireSuperAdminId } from "@/lib/super-admin-auth";
@@ -65,6 +66,9 @@ export async function PUT(req: NextRequest) {
 
   // 2. Cascade to Plan model fields so public site stays in sync
   await cascadeToPlanFields(gates);
+
+  // 3. /features reads gate-only tiers (e.g. Book Promo); refresh it now, not in an hour
+  revalidatePath("/features");
 
   return NextResponse.json({ gates: config.gates });
 }
