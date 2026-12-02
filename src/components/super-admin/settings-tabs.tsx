@@ -284,10 +284,10 @@ function StandardStartTab() {
       <div>
         <h2 className="font-semibold text-gray-900 flex items-center gap-2">
           <Gift className="h-4 w-4 text-gray-400" />
-          Standard Start promotion
+          30-day Standard start
         </h2>
         <p className="text-xs text-gray-500 mt-1">
-          New accounts, and Free authors who opt in, get Standard free for a set number of days. Then they move to Free automatically, with a reminder email 7 days before and a list of what changes. Nothing is deleted.
+          Every new account, and Free authors who opt in (once), get Standard free for 30 days, then move to Free automatically with a reminder 7 days before and a list of what changes. Nothing is deleted. Add a holiday name for seasonal promotions.
         </p>
       </div>
       <StandardStartPanel />

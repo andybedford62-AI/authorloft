@@ -12,7 +12,7 @@ export async function GET() {
     update: {},
     select: {
       betaMode: true, betaMessage: true,
-      standardStartDays: true, standardStartOfferEndsAt: true, standardStartName: true,
+      standardStartDays: true, standardStartOfferEndsAt: true, standardStartName: true, standardStartNameEndsAt: true,
     },
   });
 

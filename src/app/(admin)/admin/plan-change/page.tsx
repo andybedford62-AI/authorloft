@@ -3,7 +3,7 @@ import { CalendarClock, CheckCircle2, Info } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { getAdminAuthorId } from "@/lib/admin-auth";
 import { GRACE_DAYS, describeMoveToFree, previewMoveToFree } from "@/lib/move-to-free";
-import { DAY_MS, DEFAULT_OFFER_NAME, formatOfferDate } from "@/lib/standard-start";
+import { DAY_MS, offerDisplayName, formatOfferDate } from "@/lib/standard-start";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "What changes on the Free plan" };
@@ -21,7 +21,7 @@ export default async function PlanChangePage() {
         subscription: { select: { id: true } },
       },
     }),
-    prisma.systemConfig.findUnique({ where: { id: "main" }, select: { standardStartName: true } }),
+    prisma.systemConfig.findUnique({ where: { id: "main" }, select: { standardStartName: true, standardStartNameEndsAt: true } }),
   ]);
   if (!author) return null;
 
@@ -31,7 +31,7 @@ export default async function PlanChangePage() {
   const onTrial = !!author.trialEndsAt && author.trialEndsAt > now;
   const isPromo = onTrial && !!author.trialStartsAt && !!author.standardStartUsedAt
     && author.trialStartsAt.getTime() === author.standardStartUsedAt.getTime();
-  const offerName = config?.standardStartName?.trim() || DEFAULT_OFFER_NAME;
+  const offerName = offerDisplayName(config, now);
 
   // The move happens at the trial end; anything over the Free limits gets a
   // further GRACE_DAYS before it's unpublished.

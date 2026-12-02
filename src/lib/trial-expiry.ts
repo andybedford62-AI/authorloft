@@ -17,7 +17,7 @@ import { isThemeAllowed } from "./themes";
 import { getAuthorQualifiesForMusicPalette } from "./author-queries";
 import { TRIAL_CLEARED, endTrialForPayingAuthor, isPayingAuthor } from "./trial";
 import { FREE_FALLBACK_THEME, GRACE_DAYS, describeMoveToFree, previewMoveToFree } from "./move-to-free";
-import { DAY_MS, DEFAULT_OFFER_NAME, formatOfferDate } from "./standard-start";
+import { DAY_MS, offerDisplayName, formatOfferDate } from "./standard-start";
 
 const SELECT = {
   id: true,
@@ -50,8 +50,8 @@ async function changesFor(authorId: string, graceEndsAt: Date): Promise<string[]
 export async function runTrialExpiry(opts: { now?: Date; authorId?: string } = {}) {
   const now = opts.now ?? new Date();
   const only = opts.authorId ? { id: opts.authorId } : {};
-  const config = await prisma.systemConfig.findUnique({ where: { id: "main" }, select: { standardStartName: true } });
-  const offerName = config?.standardStartName?.trim() || DEFAULT_OFFER_NAME;
+  const config = await prisma.systemConfig.findUnique({ where: { id: "main" }, select: { standardStartName: true, standardStartNameEndsAt: true } });
+  const offerName = offerDisplayName(config, now);
 
   // ── Pass 1: 7-day warning ──────────────────────────────────────────────────
   const needsWarning = await prisma.author.findMany({

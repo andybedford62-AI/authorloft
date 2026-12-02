@@ -29,8 +29,9 @@ model SystemConfig {
   // authors who opt in — get the Standard plan free for N days, then move to Free.
   // null days = off. See src/lib/standard-start.ts.
   standardStartDays        Int?
-  standardStartOfferEndsAt DateTime? // last moment a sign-up / opt-in qualifies; null = no end date
-  standardStartName        String?   // shown to authors, e.g. "Christmas Special"
+  standardStartOfferEndsAt DateTime? // optional hard stop for the whole offer; null = always on (the normal process)
+  standardStartName        String?   // holiday label shown to authors, e.g. "Christmas Special"
+  standardStartNameEndsAt  DateTime? // label reverts to "30-day Standard start" after this; null = no end
   updatedAt               DateTime @updatedAt
 }
 

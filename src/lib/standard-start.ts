@@ -1,7 +1,8 @@
-// "Standard start" promotion (first run: the Christmas Special, Dec 2026 – Jan 6 2027).
-//
-// While the offer is on, every new account — and any Free author who opts in —
-// gets the Standard plan free for N days (30), once per account. It reuses the
+// "Standard start": every new account — and any Free author who opts in — gets
+// the Standard plan free for N days (30), once per account. Since Dec 2 2026
+// this is the normal sign-up process, always on. A holiday label (e.g.
+// "Christmas Special") can be layered on top with its own end date; after it
+// the plain "30-day Standard start" name and navy/gold styling come back. It reuses the
 // trial machinery: Author.trialPlanId/trialEndsAt, cron/expire-trials moves them
 // to Free on the end date, and plan-downgrade.ts unpublishes (never deletes)
 // anything over the Free limits after a further 30-day notice period.
@@ -18,7 +19,20 @@ export type StandardStartConfig = {
   standardStartDays: number | null;
   standardStartOfferEndsAt: Date | null;
   standardStartName: string | null;
+  /** When the holiday label stops showing (null = shows until changed). */
+  standardStartNameEndsAt?: Date | null;
 };
+
+/** The name authors see right now: the holiday label while it runs, else the plain name. */
+export function offerDisplayName(
+  config: Pick<StandardStartConfig, "standardStartName" | "standardStartNameEndsAt"> | null,
+  now = new Date(),
+): string {
+  const label = config?.standardStartName?.trim();
+  const ends = config?.standardStartNameEndsAt ?? null;
+  if (!label || (ends && now.getTime() > ends.getTime())) return DEFAULT_OFFER_NAME;
+  return label;
+}
 
 export type StandardStartOffer = {
   name: string;
@@ -33,7 +47,7 @@ export function activeOffer(config: StandardStartConfig | null, now = new Date()
   if (!days || days < 1) return null;
   const offerEndsAt = config?.standardStartOfferEndsAt ?? null;
   if (offerEndsAt && now.getTime() > offerEndsAt.getTime()) return null;
-  return { name: config?.standardStartName?.trim() || DEFAULT_OFFER_NAME, days, offerEndsAt };
+  return { name: offerDisplayName(config, now), days, offerEndsAt };
 }
 
 /** When a period started at `start` ends. */

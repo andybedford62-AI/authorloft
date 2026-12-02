@@ -10,7 +10,7 @@ import { TrialReminderBanner }   from "@/components/admin/trial-reminder-banner"
 import { AnnouncementBanner }    from "@/components/admin/announcement-banner";
 import { StandardStartBanner }   from "@/components/admin/standard-start-banner";
 import { StandardStartOptInBanner } from "@/components/admin/standard-start-opt-in-banner";
-import { DEFAULT_OFFER_NAME, activeOffer, canStartStandardPeriod, formatOfferDate, periodEndsAt } from "@/lib/standard-start";
+import { offerDisplayName, activeOffer, canStartStandardPeriod, formatOfferDate, periodEndsAt } from "@/lib/standard-start";
 import { getAnnouncementForAuthor } from "@/lib/announcements-server";
 import { getAdminContentCounts } from "@/lib/admin-content-types-server";
 import { CONTENT_TYPES, resolveAdminContentTypes, type ContentType } from "@/lib/admin-content-types";
@@ -65,7 +65,7 @@ export default async function AdminLayout({
     }),
     prisma.systemConfig.findUnique({
       where:  { id: "main" },
-      select: { standardStartDays: true, standardStartOfferEndsAt: true, standardStartName: true },
+      select: { standardStartDays: true, standardStartOfferEndsAt: true, standardStartName: true, standardStartNameEndsAt: true },
     }),
   ]);
 
@@ -87,8 +87,8 @@ export default async function AdminLayout({
   // the moment standardStartUsedAt was set is the promo, not a hand-granted trial.
   const isStandardStart = isOnTrial && !!authorRecord.trialStartsAt && !!authorRecord.standardStartUsedAt
     && authorRecord.trialStartsAt.getTime() === authorRecord.standardStartUsedAt.getTime();
-  const offerName = systemConfig?.standardStartName?.trim() || DEFAULT_OFFER_NAME;
   const now = new Date();
+  const offerName = offerDisplayName(systemConfig, now);
   const openOffer = activeOffer(systemConfig, now);
   const canOptIn = !!openOffer && !impersonatedId && canStartStandardPeriod({
     planTier, trialEndsAt, standardStartUsedAt: authorRecord.standardStartUsedAt, hasSubscription: !!subscription,

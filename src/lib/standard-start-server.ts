@@ -6,7 +6,7 @@ import { activeOffer, canStartStandardPeriod, periodEndsAt, type StandardStartOf
 export async function getStandardStartOffer(now = new Date()): Promise<StandardStartOffer | null> {
   const config = await prisma.systemConfig.findUnique({
     where: { id: "main" },
-    select: { standardStartDays: true, standardStartOfferEndsAt: true, standardStartName: true },
+    select: { standardStartDays: true, standardStartOfferEndsAt: true, standardStartName: true, standardStartNameEndsAt: true },
   });
   return activeOffer(config, now);
 }

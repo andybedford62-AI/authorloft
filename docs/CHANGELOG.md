@@ -15,6 +15,8 @@ line rather than listing every commit.
 
 ## December 2, 2026 — Christmas Special: 30 days of Standard, free (on staging)
 
+- **Now the normal sign-up process, always on:** every new account starts with 30 days of Standard, then Free. The holiday name has its own end date (Christmas Special until Jan 6 2027) and the promo returns to the plain "30-day Standard start" in navy and gold by itself. Super Admin panel reorganised (free days, optional stop date, holiday name + end date). Terms section reworded for every new account.
+
 - **New accounts start on Standard for 30 days, then move to Free automatically** — no card, nothing to cancel, nothing deleted. First run is the **Christmas Special** (prod launch to Jan 6 2027). Existing Free authors can opt in once from a banner in admin.
 - **Told plainly everywhere:** sign-up box and Terms tick-box wording, pricing page, a banner on every admin page with the end date, the setup window, a personal **What changes** page (`/admin/plan-change`), and the 7-day reminder and "now on Free" emails, which list exactly what changes for that author.
 - **Super Admin:** Platform Settings → **Standard Start** (name, days, last day, on/off, counts); **Run plan checks now** on an author runs the trial expiry and grace checks for that author only.

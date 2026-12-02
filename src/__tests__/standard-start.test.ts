@@ -41,7 +41,7 @@ vi.mock("@/lib/admin-auth", () => ({
   isImpersonating: () => impersonating(),
 }));
 
-import { activeOffer, canStartStandardPeriod, periodEndsAt, DAY_MS } from "@/lib/standard-start";
+import { activeOffer, canStartStandardPeriod, offerDisplayName, periodEndsAt, DAY_MS } from "@/lib/standard-start";
 import { startStandardPeriod } from "@/lib/standard-start-server";
 import { describeMoveToFree, isEmptyPreview } from "@/lib/move-to-free";
 import { runTrialExpiry } from "@/lib/trial-expiry";
@@ -68,6 +68,26 @@ describe("activeOffer", () => {
   });
   it("closes after the last day", () => {
     expect(activeOffer(ON, new Date("2027-01-07T06:00:00Z"))).toBeNull();
+  });
+});
+
+describe("always-on offer with a holiday name that reverts by itself", () => {
+  const ALWAYS = {
+    standardStartDays: 30, standardStartOfferEndsAt: null,
+    standardStartName: "Christmas Special", standardStartNameEndsAt: new Date("2027-01-07T05:59:59Z"),
+  };
+  it("shows the holiday name until its date", () => {
+    expect(activeOffer(ALWAYS, NOW)?.name).toBe("Christmas Special");
+  });
+  it("after the date: still on, plain name", () => {
+    const later = new Date("2027-02-01T00:00:00Z");
+    expect(activeOffer(ALWAYS, later)).toMatchObject({ name: "30-day Standard start", days: 30, offerEndsAt: null });
+  });
+  it("no holiday name → plain name", () => {
+    expect(offerDisplayName({ standardStartName: null, standardStartNameEndsAt: null }, NOW)).toBe("30-day Standard start");
+  });
+  it("a holiday name with no end date stays until changed", () => {
+    expect(offerDisplayName({ standardStartName: "Spring Special", standardStartNameEndsAt: null }, new Date("2030-01-01"))).toBe("Spring Special");
   });
 });
 
@@ -168,6 +188,14 @@ describe("trial expiry names the promotion only for promo trials", () => {
     authorFindMany.mockResolvedValueOnce([promoAuthor]).mockResolvedValueOnce([]);
     await runTrialExpiry({ now: new Date(promoAuthor.trialEndsAt.getTime() - 7.5 * DAY_MS) });
     expect(warnEmail.mock.calls[0][0]).toMatchObject({ offerName: "Christmas Special" });
+  });
+
+  it("after the holiday name ends, emails use the plain name", async () => {
+    sysFind.mockResolvedValue({ standardStartName: "Christmas Special", standardStartNameEndsAt: new Date("2027-01-07T05:59:59Z") });
+    const ends = new Date("2027-02-10T12:00:00Z");
+    authorFindMany.mockResolvedValueOnce([{ ...promoAuthor, trialEndsAt: ends }]).mockResolvedValueOnce([]);
+    await runTrialExpiry({ now: new Date(ends.getTime() - 7.5 * DAY_MS) });
+    expect(warnEmail.mock.calls[0][0]).toMatchObject({ offerName: "30-day Standard start" });
   });
 
   it("a hand-granted trial isn't called the Christmas Special", async () => {

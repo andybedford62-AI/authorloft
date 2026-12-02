@@ -151,6 +151,10 @@ The live Terms don't mention trials at all today (checked: the Terms saved Oct 2
 2. Step 1 (end-to-end downgrade test).
 3. Steps 2, 3 and 4 together in one release: the Standard start, all the wording, and the Terms. They must go live at the same time, so nobody is put on Standard without being told.
 
+## Decision: the normal sign-up process (Andy, Dec 2 2026)
+
+**The 30-day Standard start is now how every account starts: 30 days of Standard, then Free unless they pay.** It is always on (`standardStartOfferEndsAt` null). Holiday promotions are a name layered on top with their own end date (`standardStartName` + `standardStartNameEndsAt`): "Christmas Special" until Jan 6 2027, after which the plain "30-day Standard start" name and navy/gold styling return by themselves (`offerDisplayName` in `lib/standard-start.ts`). For the next holiday, set a name and date in Super Admin → Platform Settings → 30-day Standard start. Only the Christmas red/gold look exists; other seasonal colours would be a small code change. Terms reworded for a permanent process (`docs/TERMS_STANDARD_START_SECTION.md`; Andy re-pastes on prod). Reminder: scheduled task `christmas-special-january-review`, Jan 4 2027.
+
 ## What was built (Dec 2 2026)
 
 - `src/lib/standard-start.ts` (offer rules, once-only eligibility, Central-time dates) and `standard-start-server.ts` (`startStandardPeriod`, guarded `updateMany` so it can't start twice).

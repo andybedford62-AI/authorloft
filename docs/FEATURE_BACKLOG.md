@@ -243,7 +243,9 @@ Manual (non-metric) status flag shipped Aug 9, 2026 — `Author.isFoundingMember
   - [x] **Step 0 — bug, fixed Dec 2 2026 (needs prod before Dec 24):** subscribing during a trial leaves the trial fields set, so `cron/expire-trials` moves a paying author to Free on the trial end date. *(small)*
   - [x] Step 1 — end-to-end test **passed Dec 2 2026** (reminder email → move to Free + theme reset → 30-day notice → 3 of 8 books unpublished, none deleted → restored on upgrade).
   - [x] Steps 2–4 — **built Dec 2 2026 as the Christmas Special** (sign-up start, opt-in, banners, What-changes page, emails, pricing notice, Super Admin settings, Terms section). Andy pastes the Terms text at prod promotion.
-  - [ ] After Jan 6 2027: review PostHog `standard_start_*` events and decide whether to keep it running.
+  - [x] **Made the normal sign-up process Dec 2 2026** — always on; holiday names (Christmas Special until Jan 6 2027) revert to the plain name by themselves.
+  - [ ] **Jan 4 2027 (reminder set):** review `standard_start_*` results; pick the next holiday name if wanted.
+  - [ ] Seasonal colour schemes beyond Christmas red/gold (e.g. Valentine's) — only if wanted. *(small)*
 - [ ] **Simpler onboarding** — plan: `docs/ONBOARDING_SIMPLIFICATION_PLAN.md`. Only 4 of 13 signups in the last 60 days added content.
   - [x] 1 content-first setup window, bio optional; 2 Terms box on Google sign-up; 3 music step in the window; 6 PostHog step events — **built Dec 2 2026, on staging**
   - [ ] 4 one setup checklist (with admin menu G) *(small)*

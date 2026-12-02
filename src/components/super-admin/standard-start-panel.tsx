@@ -8,6 +8,7 @@ type Data = {
   standardStartDays: number | null;
   standardStartOfferEndsAt: string | null;
   standardStartName: string | null;
+  standardStartNameEndsAt: string | null;
   inPeriod: number;
   used: number;
 };
@@ -19,28 +20,34 @@ function toDateInput(iso: string | null): string {
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
+/** End of the chosen day, in this browser's time zone. */
+const endOfDay = (d: string) => (d ? new Date(`${d}T23:59:59`).toISOString() : null);
+const fmt = (iso: string) => new Date(iso).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" });
 
-// Standard-start promotion settings. New accounts (and Free authors who opt in)
-// get Standard free for N days, once per account, then move to Free.
+// The 30-day Standard start: normally always on for every new account (and Free
+// authors who opt in, once). A holiday name can be layered on top with its own
+// end date; after it the plain name and navy/gold styling come back by themselves.
 export function StandardStartPanel() {
   const toast = useToast();
   const [data, setData] = useState<Data | null>(null);
   const [days, setDays] = useState("");
   const [name, setName] = useState("");
-  const [lastDay, setLastDay] = useState("");
+  const [nameEnds, setNameEnds] = useState("");
+  const [stopOn, setStopOn] = useState("");
   const [saving, setSaving] = useState(false);
 
   function load(d: Data) {
     setData(d);
     setDays(d.standardStartDays ? String(d.standardStartDays) : "");
     setName(d.standardStartName ?? "");
-    setLastDay(toDateInput(d.standardStartOfferEndsAt));
+    setNameEnds(toDateInput(d.standardStartNameEndsAt));
+    setStopOn(toDateInput(d.standardStartOfferEndsAt));
   }
 
   useEffect(() => { fetch("/api/super-admin/standard-start").then((r) => r.json()).then(load).catch(() => {}); }, []);
 
   async function save(turnOff = false) {
-    if (turnOff && !window.confirm("Switch the offer off? New sign-ups start on Free. Authors already in their free period keep it until it ends.")) return;
+    if (turnOff && !window.confirm("Switch the 30-day Standard start off? New sign-ups will start on Free. Authors already in their 30 days keep them until they end.")) return;
     setSaving(true);
     try {
       const res = await fetch("/api/super-admin/standard-start", {
@@ -49,14 +56,14 @@ export function StandardStartPanel() {
         body: JSON.stringify({
           days: turnOff ? null : days,
           name,
-          // End of the chosen day, in this browser's time zone.
-          offerEndsAt: lastDay ? new Date(`${lastDay}T23:59:59`).toISOString() : null,
+          nameEndsAt: endOfDay(nameEnds),
+          offerEndsAt: endOfDay(stopOn),
         }),
       });
       const json = await res.json();
       if (!res.ok) { toast("error", json.error ?? "Save failed"); return; }
       load(json);
-      toast("success", turnOff ? "Offer switched off" : "Saved");
+      toast("success", turnOff ? "Switched off" : "Saved");
     } finally {
       setSaving(false);
     }
@@ -64,39 +71,60 @@ export function StandardStartPanel() {
 
   if (!data) return <div className="flex items-center gap-2 text-sm text-gray-400"><Loader2 className="h-4 w-4 animate-spin" /> Loading…</div>;
 
-  const ends = data.standardStartOfferEndsAt ? new Date(data.standardStartOfferEndsAt) : null;
-  const live = !!data.standardStartDays && (!ends || ends > new Date());
+  const now = new Date();
+  const stop = data.standardStartOfferEndsAt ? new Date(data.standardStartOfferEndsAt) : null;
+  const live = !!data.standardStartDays && (!stop || stop > now);
+  const labelLive = !!data.standardStartName && (!data.standardStartNameEndsAt || new Date(data.standardStartNameEndsAt) > now);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <p className={`rounded-lg px-3 py-2 text-sm ${live ? "bg-green-50 text-green-800 border border-green-200" : "bg-gray-50 text-gray-600 border border-gray-200"}`}>
-        {live
-          ? <>Live: new accounts get <strong>{data.standardStartDays} days of Standard</strong> free
-              {ends ? <> if they sign up or opt in by <strong>{ends.toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })}</strong></> : null}.</>
-          : "Off: new accounts start on the Free plan."}
-        {" "}{data.inPeriod} author{data.inPeriod === 1 ? "" : "s"} in a free period now · {data.used} used in total.
+        {live ? (
+          <>
+            On: new accounts get <strong>{data.standardStartDays} days of Standard</strong> free
+            {stop ? <>, until the offer stops on <strong>{fmt(stop.toISOString())}</strong></> : <>, always</>}.
+            {" "}Shown as <strong>{labelLive ? data.standardStartName : "30-day Standard start"}</strong>
+            {labelLive && data.standardStartNameEndsAt ? <> until {fmt(data.standardStartNameEndsAt)}, then the plain name</> : null}.
+          </>
+        ) : "Off: new accounts start on the Free plan."}
+        {" "}{data.inPeriod} author{data.inPeriod === 1 ? "" : "s"} in their 30 days now · {data.used} used in total.
       </p>
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2">
         <label className="text-sm">
-          <span className="block text-xs font-medium text-gray-600 mb-1">Name shown to authors</span>
-          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="30-day Standard start"
-            className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-sm" />
-        </label>
-        <label className="text-sm">
-          <span className="block text-xs font-medium text-gray-600 mb-1">Free days</span>
+          <span className="block text-xs font-medium text-gray-600 mb-1">Free days on Standard</span>
           <input type="number" min={1} max={90} value={days} onChange={(e) => setDays(e.target.value)}
             className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-sm" />
         </label>
         <label className="text-sm">
-          <span className="block text-xs font-medium text-gray-600 mb-1">Last day to sign up / opt in</span>
-          <input type="date" value={lastDay} onChange={(e) => setLastDay(e.target.value)}
+          <span className="block text-xs font-medium text-gray-600 mb-1">Stop the offer on (normally empty)</span>
+          <input type="date" value={stopOn} onChange={(e) => setStopOn(e.target.value)}
             className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-sm" />
         </label>
       </div>
+
+      <div className="rounded-lg border border-gray-200 p-4 space-y-3">
+        <p className="text-sm font-semibold text-gray-800">Holiday name (optional)</p>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="text-sm">
+            <span className="block text-xs font-medium text-gray-600 mb-1">Name shown to authors</span>
+            <input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Christmas Special"
+              className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-sm" />
+          </label>
+          <label className="text-sm">
+            <span className="block text-xs font-medium text-gray-600 mb-1">Show the holiday name until</span>
+            <input type="date" value={nameEnds} onChange={(e) => setNameEnds(e.target.value)}
+              className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-sm" />
+          </label>
+        </div>
+        <p className="text-xs text-gray-500">
+          After that day the promo goes back to &quot;30-day Standard start&quot; in navy and gold. The 30 days keep running.
+          Names with Christmas, holiday, festive or New Year get the red and gold holiday look.
+        </p>
+      </div>
+
       <p className="text-xs text-gray-500">
-        The last day runs to 11:59 pm in your time zone. Leave it empty for no end date. Once per account; paying and trial accounts don&apos;t qualify.
-        Changing the days affects new starts only.
+        Dates run to 11:59 pm in your time zone. Once per account; paying and trial accounts don&apos;t qualify. Changing the days affects new starts only.
       </p>
 
       <div className="flex gap-2">
