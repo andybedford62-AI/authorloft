@@ -239,7 +239,6 @@ Manual (non-metric) status flag shipped Aug 9, 2026 — `Author.isFoundingMember
 
 ## Admin menu
 
-- [x] **Admin menu simplification (A–D)** — *built Dec 2, 2026, on staging; move to Shipped after prod* — show only the content types an author creates (new `Author.adminContentTypes` + "What do you create?" in Settings), "My site / Platform" switch for super admins, regrouped author menu (Content / Website / Marketing / Sales + bottom row), locked items last. Plan: `docs/ADMIN_MENU_SIMPLIFICATION_PLAN.md`. *(medium, one schema change)*
 - [ ] **Super admin menu regroup (E)** — Authors / Plans & Billing / Site Content / Audience & Social / Platform; Social Promote's 5 pages become one tabbed page. *(small–medium)*
 - [ ] **Admin page merges (F)** — Appearance + Branding into "Design"; Search Engines + SEO Audit into "SEO". *(medium)*
 
@@ -400,6 +399,7 @@ From a Sept 29, 2026 audit against a "6 legal traps for AI-built apps" checklist
 
 ## Shipped (for reference)
 
+- ✅ **Simpler admin menu** — menu shows only the content types an author creates (Settings → What do you create?), regrouped Content / Website / Marketing / Sales, locked items last, My site / Platform switch for super admins. (December 2, 2026)
 - ✅ **Mass Email "All Paid" audience + feature-announcement template** — one send to Standard + Premium; generic "Announcement: New Feature" template with bracketed placeholders. (December 2, 2026)
 - ✅ **What's new announcements** — Super Admin-written banner for chosen plans on every author admin page, dismissible per author, 30-day default end. (December 2, 2026)
 - ✅ **Book Promo open to all paid authors** — preview list removed; access set by its own Super Admin Feature Gate (default Standard); row on /features. (December 2, 2026)

@@ -1,6 +1,6 @@
 # Admin menu simplification plan (Dec 2 2026)
 
-Status: **A–D built Dec 2 2026, on dev/staging.** Scope agreed with Andy: A + B + C + D below.
+Status: **A–D shipped to prod Dec 2 2026 (`31becab5`).** Scope agreed with Andy: A + B + C + D below.
 E (super admin regroup) and F (page merges) are listed at the end as later work.
 
 ## Why
