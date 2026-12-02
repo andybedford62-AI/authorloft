@@ -58,6 +58,9 @@ function tokens(theme: "dark" | "light") {
     authorLink:   dark ? "text-blue-400 hover:text-blue-300" : "text-blue-600 hover:text-blue-700",
     groupBtn:     dark ? "text-gray-400 hover:text-gray-200"      : "text-[#7a6e62] hover:text-[#3d3328]",
     groupLabel:   dark ? "text-gray-500"                 : "text-[#9b8e7e]",
+    // Slight tint so a group heading reads apart from the links below it.
+    groupHeaderBg: dark ? "bg-gray-800/50"               : "bg-[#ebe5da]",
+    superHeaderBg: dark ? "bg-purple-900/40"             : "bg-purple-100/80",
     navItem:      dark
       ? "text-gray-400 hover:text-white hover:bg-gray-800"
       : "text-[#6b5f53] hover:text-[#3d3328] hover:bg-[#e8e0d4]",
@@ -200,7 +203,7 @@ function NavGroupSection({
         onClick={toggle}
         className={cn(
           "w-full flex items-center justify-between px-3 py-1.5 rounded-md text-xs font-semibold uppercase tracking-widest transition-colors",
-          t.groupBtn
+          t.groupBtn, t.groupHeaderBg
         )}
       >
         <span className={t.groupLabel}>{group.label}</span>
@@ -210,7 +213,7 @@ function NavGroupSection({
       </button>
 
       {open && (
-        <div className="mt-0.5 space-y-0.5">
+        <div className="mt-1 space-y-0.5">
           {visibleItems.map((item) => (
             <NavLinkItem key={item.href} item={item} pathname={pathname} t={t} />
           ))}
@@ -278,7 +281,7 @@ function SuperNavGroupSection({
         onClick={toggle}
         className={cn(
           "w-full flex items-center justify-between px-3 py-1.5 rounded-md text-xs font-semibold uppercase tracking-widest transition-colors",
-          t.groupBtn
+          t.groupBtn, t.superHeaderBg
         )}
       >
         <span className={t.superLabel}>{group.label}</span>
@@ -288,7 +291,7 @@ function SuperNavGroupSection({
       </button>
 
       {open && (
-        <div className="mt-0.5 space-y-0.5">
+        <div className="mt-1 space-y-0.5">
           {group.items.map(({ href, label, icon: Icon }) => {
             const active = pathname === href || pathname.startsWith(href + "/");
             return (
