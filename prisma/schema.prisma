@@ -282,6 +282,7 @@ model Author {
   musicPlays                    MusicPlay[]
   musicTrackStats               MusicTrackStat[]
   musicTrackReactions           MusicTrackReaction[]
+  announcementDismissals        AnnouncementDismissal[]
 
   planGraceStartedAt DateTime? // start of the 30-day grace period after a downgrade/cancellation left content over the new plan limits
   planGraceEndsAt    DateTime? // when over-limit content is auto-unpublished (and a custom domain stops serving); null = no grace period active
@@ -1160,6 +1161,35 @@ model HomepageFaq {
   isActive  Boolean  @default(true)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+// ─── What's new announcements (Super Admin → author admin banner) ─────────────
+
+model Announcement {
+  id         String                  @id @default(cuid())
+  title      String
+  body       String // plain text, short
+  ctaLabel   String?
+  ctaUrl     String? // /admin/... path or https:// URL
+  tiers      PlanTier[] // plans that see it
+  startsAt   DateTime                @default(now())
+  endsAt     DateTime? // null = 30 days after startsAt (see src/lib/announcements.ts)
+  isActive   Boolean                 @default(true)
+  createdAt  DateTime                @default(now())
+  updatedAt  DateTime                @updatedAt
+  dismissals AnnouncementDismissal[]
+}
+
+model AnnouncementDismissal {
+  id             String       @id @default(cuid())
+  announcementId String
+  authorId       String
+  dismissedAt    DateTime     @default(now())
+  announcement   Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  author         Author       @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@unique([announcementId, authorId])
+  @@index([authorId])
 }
 
 // ─── Shared Categories (blog / resource / faq) ────────────────────────────────

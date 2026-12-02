@@ -137,6 +137,7 @@ export const SUPER_ADMIN_GROUPS: NavGroup[] = [
       { href: "/super-admin/authors",         label: "All Authors",     icon: Users },
       { href: "/super-admin/access-requests", label: "Access Requests", icon: Inbox },
       { href: "/super-admin/support-tickets",  label: "Support Tickets", icon: LifeBuoy },
+      { href: "/super-admin/announcements",    label: "Announcements",   icon: Megaphone },
     ],
   },
   {

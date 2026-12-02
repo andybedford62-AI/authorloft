@@ -7,6 +7,8 @@ import { ToastProvider } from "@/components/toast-provider";
 import { ImpersonationBanner } from "@/components/admin/impersonation-banner";
 import { RenewalReminderBanner } from "@/components/admin/renewal-reminder-banner";
 import { TrialReminderBanner }   from "@/components/admin/trial-reminder-banner";
+import { AnnouncementBanner }    from "@/components/admin/announcement-banner";
+import { getAnnouncementForAuthor } from "@/lib/announcements-server";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/db";
@@ -68,6 +70,8 @@ export default async function AdminLayout({
   const trialEndsAt  = authorRecord.trialEndsAt ?? null;
   const trialPlanName = authorRecord.trialPlan?.name ?? null;
   const isOnTrial    = !!trialEndsAt && trialEndsAt > new Date();
+  // A trial switches Author.plan to the trial plan, so planTier is what they can use now.
+  const announcement = await getAnnouncementForAuthor(effectiveAuthorId, planTier);
   const featureGates = (featureConfig?.gates as Record<string, string>) ?? {};
   const adminTheme   = (authorRecord.adminTheme === "dark" ? "dark" : "light") as "dark" | "light";
 
@@ -100,6 +104,9 @@ export default async function AdminLayout({
         {!impersonatedId && subscription?.currentPeriodEnd && (
           <RenewalReminderBanner currentPeriodEnd={subscription.currentPeriodEnd} />
         )}
+
+        {/* What's new — Super Admin announcement for this plan, until dismissed */}
+        {announcement && <AnnouncementBanner announcement={announcement} />}
 
         {/* Trial reminder — shown when author is on an admin-granted trial */}
         {!impersonatedId && isOnTrial && trialEndsAt && trialPlanName && (

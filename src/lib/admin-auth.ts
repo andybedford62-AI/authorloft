@@ -19,6 +19,14 @@ async function resolveAuthorId(): Promise<string | null> {
   return sessionAuthorId;
 }
 
+/** True when a super admin is acting as another author (al_impersonate cookie). */
+export async function isImpersonating(): Promise<boolean> {
+  const session = await getServerSession(authOptions);
+  if (!(session?.user as any)?.isSuperAdmin) return false;
+  const cookieStore = await cookies();
+  return !!cookieStore.get("al_impersonate")?.value;
+}
+
 /**
  * For page components — redirects to /login if unauthenticated.
  * Returns impersonated author ID when a super admin is impersonating.

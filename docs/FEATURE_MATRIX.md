@@ -173,6 +173,7 @@ Early bird / founding member discount available to FREE users within a configura
 |---------|--------|-------|
 | **Author Management** | Live | Search, view, edit, suspend, assign coupons |
 | **Mass Email Broadcasts** | Live | Send to FREE/STANDARD/PREMIUM segments, or a single author (personal note, reply-to = admin) |
+| **What's New Announcements** | Live | Banner at the top of every author admin page for chosen plans, until each author dismisses it; start/end dates (default 30 days), on/off, dismissal counts (`/super-admin/announcements`, Dec 2 2026) |
 | **Email Templates** | Live | Save, edit in place, categorize (Welcome/Support/Promotion/Re-engagement) & reuse |
 | **Welcome Email Editor** | Live | Customize new-author welcome |
 | **Support Email Management** | Live | Add/edit/manage platform contact emails |
