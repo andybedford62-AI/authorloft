@@ -392,6 +392,7 @@ From a Sept 29, 2026 audit against a "6 legal traps for AI-built apps" checklist
 
 ## Shipped (for reference)
 
+- ✅ **Mass Email "All Paid" audience + feature-announcement template** — one send to Standard + Premium; generic "Announcement: New Feature" template with bracketed placeholders. (December 2, 2026)
 - ✅ **What's new announcements** — Super Admin-written banner for chosen plans on every author admin page, dismissible per author, 30-day default end. (December 2, 2026)
 - ✅ **Book Promo open to all paid authors** — preview list removed; access set by its own Super Admin Feature Gate (default Standard); row on /features. (December 2, 2026)
 - ✅ **Buyer follow-up from the Sales page** — "Thank & ask for feedback" per completed order: pre-filled editable message, a "Rate …" button per book/course linking straight into the review form, sent once per order (`Order.followUpSentAt`), replies to the author. (November 24, 2026, dev/staging)
