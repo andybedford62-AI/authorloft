@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { EmailComposer } from "./email-composer";
 import { useActiveSupportEmails } from "./use-active-support-emails";
 
-type AudienceFilter = "ALL" | "FREE" | "STANDARD" | "PREMIUM" | "BOOK" | "COURSE" | "MUSIC";
+type AudienceFilter = "ALL" | "PAID" | "FREE" | "STANDARD" | "PREMIUM" | "BOOK" | "COURSE" | "MUSIC";
 
 interface Broadcast {
   id:                string;
@@ -27,6 +27,7 @@ interface BroadcastTemplate {
 
 const AUDIENCE_OPTIONS: { value: AudienceFilter; label: string }[] = [
   { value: "ALL",      label: "All Authors"     },
+  { value: "PAID",     label: "All Paid (Standard + Premium)" },
   { value: "FREE",     label: "Free Plan Only"  },
   { value: "STANDARD", label: "Standard Plan"   },
   { value: "PREMIUM",  label: "Premium Plan"    },

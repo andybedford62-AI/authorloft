@@ -5,16 +5,21 @@ import { Resend } from "resend";
 import { buildBroadcastMailPayload } from "@/lib/mailer";
 
 const BATCH_SIZE = 50;
-const VALID_FILTERS = ["ALL", "FREE", "STANDARD", "PREMIUM", "BOOK", "COURSE", "MUSIC"] as const;
+const VALID_FILTERS = ["ALL", "PAID", "FREE", "STANDARD", "PREMIUM", "BOOK", "COURSE", "MUSIC"] as const;
 type AudienceFilter = (typeof VALID_FILTERS)[number];
 
 const PLAN_TIERS = ["FREE", "STANDARD", "PREMIUM"] as const;
 const CREATOR_TYPES = ["BOOK", "COURSE", "MUSIC"] as const;
 
-/** Builds the extra `where` clause for an audience filter — plan tier
- *  ("FREE"/"STANDARD"/"PREMIUM") or signup type ("BOOK"/"COURSE"/"MUSIC",
- *  matched against Author.creatorType which is stored lowercase). */
+/** Builds the extra `where` clause for an audience filter — "PAID" (Standard
+ *  and Premium, including authors on a trial, whose plan is the trial plan),
+ *  plan tier ("FREE"/"STANDARD"/"PREMIUM") or signup type
+ *  ("BOOK"/"COURSE"/"MUSIC", matched against Author.creatorType which is
+ *  stored lowercase). */
 function audienceWhere(filter: AudienceFilter) {
+  if (filter === "PAID") {
+    return { plan: { tier: { in: ["STANDARD", "PREMIUM"] as ("STANDARD" | "PREMIUM")[] } } };
+  }
   if ((PLAN_TIERS as readonly string[]).includes(filter)) {
     return { plan: { tier: filter as (typeof PLAN_TIERS)[number] } };
   }

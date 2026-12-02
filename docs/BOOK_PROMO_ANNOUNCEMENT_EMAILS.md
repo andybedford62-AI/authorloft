@@ -2,7 +2,7 @@
 
 Send from **Super Admin → Mass Email** only **after Book Promo is promoted to prod**.
 
-- Email A goes to paid authors. Mass Email has no "paid" filter, so send it twice: audience **Standard**, then **Premium**.
+- Email A goes to audience **All Paid (Standard + Premium)**.
 - Email B goes to audience **Free**.
 - Mass Email substitutes `{{firstName}}` only. Links must be full URLs.
 - Authors who opted out of AuthorLoft emails are skipped automatically.

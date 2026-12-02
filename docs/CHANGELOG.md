@@ -16,6 +16,7 @@ line rather than listing every commit.
 ## December 2, 2026 — Book Promo opened to all paid authors; own Feature Gate; security updates
 
 - Book Promo page moved to `/admin/book-promo` (old `/admin/press-kit` redirects, query string kept); its Feature Gate key is now `/admin/book-promo`. API routes stay at `/api/admin/press-kit/*`.
+- **Mass Email "All Paid (Standard + Premium)" audience:** one send reaches every paid author (authors on a trial count as paid, because a trial switches their plan). Opted-out, unverified and inactive authors are still skipped. A generic "Announcement: New Feature" template was added to the template list.
 - **What's new announcements:** Super Admin → Announcements writes a banner (title, message, optional button, plans, start/end) shown at the top of every author admin page until the author dismisses it. One at a time, newest first; no end date = 30 days; dismissals aren't recorded while impersonating. New tables `Announcement` + `AnnouncementDismissal` (migration `20261202_announcements`, anon SELECT-only).
 - **Book Promo is open to every author whose plan meets its Feature Gate** (Standard and Premium by default). The `PRESS_KIT_PREVIEW_AUTHORS` preview list is removed from the sidebar, Cmd/Ctrl+K search, page, APIs and `required-env.json`.
 - `/features` has a Book Promo row (ticks follow the Super Admin gate) and it's off "On the Roadmap". Saving Feature Gates now refreshes `/features` straight away.
