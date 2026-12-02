@@ -6,6 +6,7 @@ import { slugify } from "@/lib/utils";
 import { sendVerificationEmail, sendNewSignupNotificationEmail } from "@/lib/mailer";
 import { passwordStrengthError } from "@/lib/password-validation";
 import { checkRateLimit, getRateLimitKey } from "@/lib/rate-limit";
+import { startStandardPeriod } from "@/lib/standard-start-server";
 import { capturePostHog } from "@/lib/posthog";
 import { RESERVED_SLUGS } from "@/lib/reserved-slugs";
 import { checkSlugAvailability, slugUnavailableMessage } from "@/lib/slug-availability";
@@ -197,7 +198,15 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    capturePostHog(author.id, "signup_completed", { signup_method: "email", plan_tier: "FREE", slug: author.slug });
+    // Standard-start promotion (e.g. Christmas Special): Standard free for N days,
+    // then Free. Shown on the sign-up page and accepted in the Terms box. Never
+    // blocks sign-up if it fails.
+    const standardUntil = await startStandardPeriod(author.id, "signup").catch((e) => {
+      console.error("[register] Standard start failed:", e);
+      return null;
+    });
+
+    capturePostHog(author.id, "signup_completed", { signup_method: "email", plan_tier: standardUntil ? "STANDARD" : "FREE", slug: author.slug, standard_start: !!standardUntil });
 
     // Send verification email (fire-and-forget — don't block the response)
     sendVerificationEmail(author.email, emailVerifyToken).catch((err) => {

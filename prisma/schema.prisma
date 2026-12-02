@@ -25,6 +25,12 @@ model SystemConfig {
   welcomeEmailSubject     String?
   welcomeEmailBody        String?
   authorReplyToEmail      String? // Reply-To for individual + mass author emails (e.g. authorloft@gmail.com) — from stays on the verified domain, replies route here
+  // "Standard start" promotion (e.g. Christmas Special): new sign-ups — and Free
+  // authors who opt in — get the Standard plan free for N days, then move to Free.
+  // null days = off. See src/lib/standard-start.ts.
+  standardStartDays        Int?
+  standardStartOfferEndsAt DateTime? // last moment a sign-up / opt-in qualifies; null = no end date
+  standardStartName        String?   // shown to authors, e.g. "Christmas Special"
   updatedAt               DateTime @updatedAt
 }
 
@@ -246,6 +252,7 @@ model Author {
   trialStartsAt                 DateTime? // when the trial began
   trialEndsAt                   DateTime? // when the trial expires; null = not on a trial
   trialExpiryReminderSentAt     DateTime? // set when the 7-day warning email is sent
+  standardStartUsedAt           DateTime? // when this account got its one "Standard start" period (promotion); never offered again
   lastLoginAt                   DateTime? // null = never logged in; non-null = timestamp of last successful login
   createdAt                     DateTime              @default(now())
   updatedAt                     DateTime              @updatedAt

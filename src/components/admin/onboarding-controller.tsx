@@ -12,6 +12,7 @@ export function OnboardingController({
   hasCourse = false,
   hasMusic = false,
   creatorType = "book",
+  standardUntil = null,
 }: {
   authorSlug: string;
   hasBio: boolean;
@@ -19,6 +20,8 @@ export function OnboardingController({
   hasCourse?: boolean;
   hasMusic?: boolean;
   creatorType?: string;
+  /** Formatted end of the Standard-start period, when the author is in it. */
+  standardUntil?: string | null;
 }) {
   const [modalOpen, setModalOpen] = useState(false);
 
@@ -59,6 +62,7 @@ export function OnboardingController({
       <OnboardingGuidedModal
         show={modalOpen}
         authorSlug={authorSlug}
+        standardUntil={standardUntil}
         onDismiss={handleDismiss}
       />
 

@@ -7,6 +7,7 @@ import { generateCSRFToken, getCsrfSecret } from "./csrf";
 import { sendNewSignupNotificationEmail, sendWelcomeEmail } from "./mailer";
 import { capturePostHog } from "./posthog";
 import { googleTermsAcceptedFromCookie } from "./google-terms-server";
+import { startStandardPeriod } from "./standard-start-server";
 import bcrypt from "bcryptjs";
 import { checkLoginRateLimit } from "./login-rate-limit";
 
@@ -190,7 +191,16 @@ export const authOptions: NextAuthOptions = {
             },
           });
 
-          capturePostHog(newAuthor.id, "google_signup_completed", { signup_method: "google", plan_tier: "FREE", slug: finalSlug, terms_ticked: termsTicked });
+          // Standard-start promotion — only when they ticked the Terms box on the
+          // register page (that box states the offer). Never blocks sign-in.
+          const standardUntil = termsTicked
+            ? await startStandardPeriod(newAuthor.id, "signup").catch((e) => {
+                console.error("[auth] Standard start failed:", e);
+                return null;
+              })
+            : null;
+
+          capturePostHog(newAuthor.id, "google_signup_completed", { signup_method: "google", plan_tier: standardUntil ? "STANDARD" : "FREE", slug: finalSlug, terms_ticked: termsTicked, standard_start: !!standardUntil });
 
           // Send welcome email (fire-and-forget)
           sendWelcomeEmail(email, baseName, finalSlug).catch((err) =>

@@ -12,12 +12,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { sanitize } from "@/lib/sanitize";
 import { rememberGoogleTermsAccepted } from "@/lib/google-terms";
+import { formatOfferDate } from "@/lib/standard-start";
 import { RequestAccessModal } from "@/components/auth/RequestAccessModal";
 import { authPageStyle, authCardStyle, authPrimaryStyle, authNoticeStyle, AUTH_LINK, AUTH_BRASS, AUTH_INK } from "../auth-theme";
 
 // ── Beta status ───────────────────────────────────────────────────────────────
 
-type BetaStatus = { betaMode: boolean; betaMessage: string } | null;
+type StandardStartInfo = { name: string; days: number; offerEndsAt: string | null; periodEndsAt: string };
+type BetaStatus = { betaMode: boolean; betaMessage: string; standardStart?: StandardStartInfo | null } | null;
 
 function useBetaStatus(): BetaStatus {
   const [status, setStatus] = useState<BetaStatus>(null);
@@ -74,6 +76,8 @@ function RegisterPageInner() {
   // betaStatus null = still loading; defer rendering until known
   const betaMode    = betaStatus?.betaMode ?? false;
   const betaMessage = betaStatus?.betaMessage ?? "";
+  const standardStart = betaStatus?.standardStart ?? null;
+  const standardUntil = standardStart ? formatOfferDate(new Date(standardStart.periodEndsAt)) : null;
 
   // Intended plan from marketing page (?plan=standard or ?plan=premium) —
   // populated by SearchParamsBridge after mount.
@@ -332,6 +336,26 @@ function RegisterPageInner() {
           {/* ── STEP 1: Account ────────────────────────────────────────── */}
           {step === 1 && (
             <div className="space-y-5">
+              {/* Standard-start promotion (e.g. Christmas Special) — stated plainly,
+                  with the end date, before they agree to anything. */}
+              {standardStart && standardUntil && (
+                <div className="rounded-lg px-4 py-3 text-sm" style={{ backgroundColor: "#1e3a8a", color: "#ffffff", borderBottom: "3px solid #e0b44c" }}>
+                  <p className="font-semibold">
+                    🎁 {standardStart.name}: your first {standardStart.days} days on Standard — free.
+                  </p>
+                  <p className="mt-1 leading-snug" style={{ color: "#dbe4ff" }}>
+                    You get the Standard plan (all 23 themes, custom domain, up to 20 books, bundles and more) until <strong style={{ color: "#ffffff" }}>{standardUntil}</strong>.
+                    Then your account moves to the Free plan automatically. No card needed, nothing to cancel, and nothing you make is deleted.
+                    Keep Standard any time for $9.99/month.
+                  </p>
+                  {standardStart.offerEndsAt && (
+                    <p className="mt-1 text-xs" style={{ color: "#dbe4ff" }}>
+                      For accounts created by {formatOfferDate(new Date(standardStart.offerEndsAt))}.
+                    </p>
+                  )}
+                </div>
+              )}
+
               {/* Terms & Conditions — one box for both Google and email sign-up */}
               <div className="flex items-start gap-3 rounded-lg border border-gray-200 bg-gray-50 px-4 py-3">
                 <input
@@ -351,6 +375,9 @@ function RegisterPageInner() {
                   <Link href="/privacy" target="_blank" className="hover:underline font-medium" style={{ color: AUTH_LINK }}>
                     Privacy Policy
                   </Link>
+                  {standardStart
+                    ? `, including that my account starts on the Standard plan for ${standardStart.days} days and then moves to the Free plan`
+                    : ""}
                   . By creating an account I confirm I am at least 18 years of age.
                 </label>
               </div>

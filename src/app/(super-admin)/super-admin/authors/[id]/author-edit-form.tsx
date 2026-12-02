@@ -155,6 +155,31 @@ export function AuthorEditForm({ author, plans, aiUsageCount, aiUsageCap, aiUsag
     }
   }
 
+  // "Run plan checks now" — runs today's trial-expiry and grace-period jobs for
+  // this author only (whatever is already due), without waiting for the nightly crons.
+  const [checksRunning, setChecksRunning] = useState(false);
+  const [checksResult,  setChecksResult]  = useState<string | null>(null);
+  async function handleRunPlanChecks() {
+    if (!window.confirm("Run the trial-expiry and plan-limit checks for this author now? Anything already due will happen now (plan change, emails, unpublishing over-limit content).")) return;
+    setChecksRunning(true);
+    setChecksResult(null);
+    try {
+      const res  = await fetch(`/api/super-admin/authors/${author.id}/plan-checks`, { method: "POST" });
+      const data = await res.json();
+      if (!res.ok) { setChecksResult(data.error || "Could not run the checks."); return; }
+      const t = data.trial, g = data.grace;
+      setChecksResult(
+        `Trial: ${t.warned} warning sent, ${t.expired} moved to Free, ${t.clearedPaying} paying returned to plan. ` +
+        `Plan limits: ${g.action}${g.emailed ? `, "${g.emailed}" email sent` : ""}, ${g.hidden} unpublished, ${g.restored} restored.`,
+      );
+      router.refresh();
+    } catch {
+      setChecksResult("Network error.");
+    } finally {
+      setChecksRunning(false);
+    }
+  }
+
   async function handleClearTrial() {
     setTrialSaving(true);
     setTrialStatus("idle");
@@ -474,6 +499,16 @@ export function AuthorEditForm({ author, plans, aiUsageCount, aiUsageCap, aiUsag
           <p className="text-xs text-gray-400">
             A trial sets the author's plan immediately. They'll receive a 7-day warning email before it expires, then auto-revert to Free.
           </p>
+
+          <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-gray-100">
+            <Button type="button" variant="outline" disabled={checksRunning} onClick={handleRunPlanChecks}>
+              {checksRunning ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Running…</> : "Run plan checks now"}
+            </Button>
+            <span className="text-xs text-gray-400">Runs tonight's trial and plan-limit jobs for this author only. Does only what is already due.</span>
+          </div>
+          {checksResult && (
+            <p className="text-xs text-gray-700 bg-gray-50 border border-gray-200 rounded-lg px-3 py-2">{checksResult}</p>
+          )}
 
           {trialStatus === "success" && (
             <p className="text-sm text-green-700 bg-green-50 border border-green-200 rounded-lg px-4 py-3 flex items-center gap-2">

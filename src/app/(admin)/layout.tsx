@@ -8,6 +8,9 @@ import { ImpersonationBanner } from "@/components/admin/impersonation-banner";
 import { RenewalReminderBanner } from "@/components/admin/renewal-reminder-banner";
 import { TrialReminderBanner }   from "@/components/admin/trial-reminder-banner";
 import { AnnouncementBanner }    from "@/components/admin/announcement-banner";
+import { StandardStartBanner }   from "@/components/admin/standard-start-banner";
+import { StandardStartOptInBanner } from "@/components/admin/standard-start-opt-in-banner";
+import { DEFAULT_OFFER_NAME, activeOffer, canStartStandardPeriod, formatOfferDate, periodEndsAt } from "@/lib/standard-start";
 import { getAnnouncementForAuthor } from "@/lib/announcements-server";
 import { getAdminContentCounts } from "@/lib/admin-content-types-server";
 import { CONTENT_TYPES, resolveAdminContentTypes, type ContentType } from "@/lib/admin-content-types";
@@ -36,7 +39,7 @@ export default async function AdminLayout({
   const effectiveAuthorId = impersonatedId ?? sessionAuthorId;
 
   // Fetch the effective author's data (impersonated or own)
-  const [authorRecord, featureConfig, subscription] = await Promise.all([
+  const [authorRecord, featureConfig, subscription, systemConfig] = await Promise.all([
     prisma.author.findUnique({
       where:  { id: effectiveAuthorId },
       select: {
@@ -48,6 +51,8 @@ export default async function AdminLayout({
         isFoundingMember: true,
         plan:             { select: { tier: true } },
         trialEndsAt:      true,
+        trialStartsAt:    true,
+        standardStartUsedAt: true,
         trialPlan:        { select: { name: true } },
         creatorType:      true,
         adminContentTypes: true,
@@ -57,6 +62,10 @@ export default async function AdminLayout({
     prisma.authorSubscription.findUnique({
       where:  { authorId: effectiveAuthorId },
       select: { currentPeriodEnd: true },
+    }),
+    prisma.systemConfig.findUnique({
+      where:  { id: "main" },
+      select: { standardStartDays: true, standardStartOfferEndsAt: true, standardStartName: true },
     }),
   ]);
 
@@ -74,6 +83,16 @@ export default async function AdminLayout({
   const trialEndsAt  = authorRecord.trialEndsAt ?? null;
   const trialPlanName = authorRecord.trialPlan?.name ?? null;
   const isOnTrial    = !!trialEndsAt && trialEndsAt > new Date();
+  // Standard-start promotion (e.g. Christmas Special): the trial that started
+  // the moment standardStartUsedAt was set is the promo, not a hand-granted trial.
+  const isStandardStart = isOnTrial && !!authorRecord.trialStartsAt && !!authorRecord.standardStartUsedAt
+    && authorRecord.trialStartsAt.getTime() === authorRecord.standardStartUsedAt.getTime();
+  const offerName = systemConfig?.standardStartName?.trim() || DEFAULT_OFFER_NAME;
+  const now = new Date();
+  const openOffer = activeOffer(systemConfig, now);
+  const canOptIn = !!openOffer && !impersonatedId && canStartStandardPeriod({
+    planTier, trialEndsAt, standardStartUsedAt: authorRecord.standardStartUsedAt, hasSubscription: !!subscription,
+  });
   // A trial switches Author.plan to the trial plan, so planTier is what they can use now.
   const announcement = await getAnnouncementForAuthor(effectiveAuthorId, planTier);
   const featureGates = (featureConfig?.gates as Record<string, string>) ?? {};
@@ -121,8 +140,21 @@ export default async function AdminLayout({
         {/* What's new — Super Admin announcement for this plan, until dismissed */}
         {announcement && <AnnouncementBanner announcement={announcement} />}
 
+        {/* Standard-start promotion — in the free period, or offered to a Free author */}
+        {isStandardStart && trialEndsAt && (
+          <StandardStartBanner offerName={offerName} endsAt={trialEndsAt} />
+        )}
+        {canOptIn && openOffer && (
+          <StandardStartOptInBanner
+            offerName={openOffer.name}
+            days={openOffer.days}
+            endsIfStartedToday={formatOfferDate(periodEndsAt(now, openOffer.days))}
+            offerEndsAt={openOffer.offerEndsAt ? formatOfferDate(openOffer.offerEndsAt) : null}
+          />
+        )}
+
         {/* Trial reminder — shown when author is on an admin-granted trial */}
-        {!impersonatedId && isOnTrial && trialEndsAt && trialPlanName && (
+        {!impersonatedId && isOnTrial && !isStandardStart && trialEndsAt && trialPlanName && (
           <TrialReminderBanner trialEndsAt={trialEndsAt} planName={trialPlanName} />
         )}
 

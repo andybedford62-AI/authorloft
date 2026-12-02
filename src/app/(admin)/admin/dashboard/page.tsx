@@ -3,6 +3,7 @@ import { getAdminAuthorId } from "@/lib/admin-auth";
 import { prisma } from "@/lib/db";
 import { DashboardTracker } from "@/components/admin/dashboard-tracker";
 import { OnboardingController } from "@/components/admin/onboarding-controller";
+import { formatOfferDate } from "@/lib/standard-start";
 import { NextStepsCard } from "@/components/admin/next-steps-card";
 import {
   Users, ShoppingBag, TrendingUp,
@@ -227,6 +228,9 @@ export default async function DashboardPage() {
         bio: true,
         onboardingCompletedAt: true,
         creatorType: true,
+        trialEndsAt: true,
+        trialStartsAt: true,
+        standardStartUsedAt: true,
         stripeConnectOnboarded: true,
         hideNextStepsChecklist: true,
         navShowAbout: true,
@@ -364,6 +368,14 @@ export default async function DashboardPage() {
           hasCourse={courseCount > 0}
           hasMusic={musicCount > 0}
           creatorType={authorMeta?.creatorType}
+          standardUntil={
+            // Standard-start promo: say the end date on the first screen.
+            authorMeta?.trialEndsAt && authorMeta.trialStartsAt && authorMeta.standardStartUsedAt
+              && authorMeta.trialStartsAt.getTime() === authorMeta.standardStartUsedAt.getTime()
+              && authorMeta.trialEndsAt > new Date()
+              ? formatOfferDate(authorMeta.trialEndsAt)
+              : null
+          }
         />
       )}
       {/* Email verification banner */}

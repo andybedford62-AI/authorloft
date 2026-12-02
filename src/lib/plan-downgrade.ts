@@ -108,7 +108,7 @@ export function isCustomDomainSuspendedFor(input: {
 
 // ─── Data access ─────────────────────────────────────────────────────────────
 
-const PLAN_SELECT = {
+export const PLAN_SELECT = {
   name: true,
   maxBooks: true,
   maxPosts: true,
@@ -129,7 +129,7 @@ async function resolvePlan(authorPlan: (PlanLike & { name: string }) | null) {
   return authorPlan ?? (await getDefaultPlan());
 }
 
-async function fetchPublished(authorId: string) {
+export async function fetchPublished(authorId: string) {
   const [books, courses, music, posts, flipBooks] = await Promise.all([
     prisma.book.findMany({
       where: { authorId, isPublished: true },
@@ -218,7 +218,7 @@ async function setVisibility(kind: ContentKind, ids: string[], visible: boolean,
   }
 }
 
-const KINDS: ContentKind[] = ["books", "courses", "music", "posts", "flipBooks"];
+export const KINDS: ContentKind[] = ["books", "courses", "music", "posts", "flipBooks"];
 
 // ─── Analysis (read-only) ────────────────────────────────────────────────────
 

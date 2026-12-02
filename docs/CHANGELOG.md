@@ -13,6 +13,14 @@ line rather than listing every commit.
 
 ---
 
+## December 2, 2026 — Christmas Special: 30 days of Standard, free (on staging)
+
+- **New accounts start on Standard for 30 days, then move to Free automatically** — no card, nothing to cancel, nothing deleted. First run is the **Christmas Special** (prod launch to Jan 6 2027). Existing Free authors can opt in once from a banner in admin.
+- **Told plainly everywhere:** sign-up box and Terms tick-box wording, pricing page, a banner on every admin page with the end date, the setup window, a personal **What changes** page (`/admin/plan-change`), and the 7-day reminder and "now on Free" emails, which list exactly what changes for that author.
+- **Super Admin:** Platform Settings → **Standard Start** (name, days, last day, on/off, counts); **Run plan checks now** on an author runs the trial expiry and grace checks for that author only.
+- New Terms section "Introductory Standard Period" in the code default; paste text in `docs/TERMS_STANDARD_START_SECTION.md`.
+- Plan: `docs/STANDARD_START_PLAN.md`. Tests: `standard-start.test.ts`.
+
 ## December 2, 2026 — Simpler setup for new authors (on staging)
 
 - **Fix: paying during a trial no longer gets you moved to Free.** Subscribing through Stripe left the trial fields set, so `cron/expire-trials` would have moved a paying author to Free on the trial end date (4 authors on hand-granted trials; first ends Dec 24). The webhook now ends the trial on subscribe and on plan change; the cron never warns or downgrades an author with a subscription (it puts them back on the plan they pay for, e.g. after a Premium trial); Super Admin "clear trial" does the same. `src/lib/trial.ts`, tests in `trial-paying-author.test.ts`.

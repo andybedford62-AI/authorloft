@@ -518,6 +518,12 @@ export async function POST(req: NextRequest) {
             customerId = typeof stripeSub.customer === "string" ? stripeSub.customer : stripeSub.customer?.id;
           }
 
+          // Read before the trial is cleared: did they use the Standard-start promo?
+          const promoState = await prisma.author.findUnique({
+            where:  { id: authorId },
+            select: { standardStartUsedAt: true, trialEndsAt: true },
+          });
+
           // Persist the subscription ID and customer ID on the author, and end
           // any trial: they're paying now, so cron/expire-trials must not move
           // them to Free on the old trial end date.
@@ -529,6 +535,11 @@ export async function POST(req: NextRequest) {
               ...TRIAL_CLEARED,
             },
           });
+          if (promoState?.standardStartUsedAt) {
+            capturePostHog(authorId, "standard_start_converted", {
+              during_period: !!promoState.trialEndsAt && promoState.trialEndsAt > new Date(),
+            });
+          }
 
           // Fetch full subscription from Stripe to get billing period + plan
           try {

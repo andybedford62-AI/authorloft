@@ -68,10 +68,12 @@ function track(event: OnboardingEvent, step: OnboardingPhase, creatorType: Creat
 export function OnboardingGuidedModal({
   show,
   authorSlug,
+  standardUntil = null,
   onDismiss,
 }: {
   show: boolean;
   authorSlug: string;
+  standardUntil?: string | null;
   onDismiss?: () => void;
 }) {
   const router = useRouter();
@@ -416,6 +418,11 @@ export function OnboardingGuidedModal({
           <p className="text-sm text-gray-500 mt-1 mb-6">
             Two quick steps and your site is live. You can add more later — nothing here is locked in.
           </p>
+          {standardUntil && (
+            <p className="-mt-3 mb-6 rounded-lg bg-blue-50 border border-blue-200 px-3 py-2 text-xs text-blue-800">
+              🎁 You&apos;re on the Standard plan, free, until <strong>{standardUntil}</strong>. Then your account moves to Free automatically. Nothing is deleted.
+            </p>
+          )}
 
           <div className="space-y-3">
             <TypeOption

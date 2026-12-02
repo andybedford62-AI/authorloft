@@ -16,6 +16,7 @@ import {
   Zap,
   MessageSquare,
   ChevronRight,
+  Gift,
 } from "lucide-react";
 import { formatCents } from "@/lib/utils";
 import { MaintenanceToggle } from "./maintenance-toggle";
@@ -30,6 +31,7 @@ import { TestimonialsPanel } from "./testimonials-panel";
 import { WelcomeEmailPanel } from "./welcome-email-panel";
 import { MassEmailPanel } from "./mass-email-panel";
 import { SeoPanel } from "./seo-panel";
+import { StandardStartPanel } from "./standard-start-panel";
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 
@@ -98,6 +100,7 @@ type SectionId =
   | "seo"
   | "maintenance"
   | "onboarding"
+  | "standard-start"
   | "configuration";
 
 interface NavItem {
@@ -139,6 +142,7 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       { id: "maintenance",   label: "Maintenance",     icon: WifiOff       },
       { id: "onboarding",    label: "Onboarding",      icon: UserX         },
+      { id: "standard-start", label: "Standard Start", icon: Gift          },
       { id: "configuration", label: "Configuration",   icon: Globe         },
     ],
   },
@@ -196,6 +200,7 @@ export function SettingsTabs(props: SettingsTabsProps) {
       <div className="flex-1 min-w-0">
         {active === "overview"      && <OverviewTab      {...props} />}
         {active === "onboarding"    && <OnboardingTab />}
+        {active === "standard-start" && <StandardStartTab />}
         {active === "maintenance"   && <MaintenanceTab   {...props} />}
         {active === "marketing"     && <MarketingTab     {...props} />}
         {active === "testimonials"  && <TestimonialsPanel initialTestimonials={props.testimonials} />}
@@ -272,6 +277,23 @@ function OverviewTab({ authorCount, bookCount, subscriberCount, orderCount, tota
 }
 
 // ── Onboarding ─────────────────────────────────────────────────────────────────
+
+function StandardStartTab() {
+  return (
+    <section className="bg-white rounded-xl border border-gray-200 p-6 space-y-4">
+      <div>
+        <h2 className="font-semibold text-gray-900 flex items-center gap-2">
+          <Gift className="h-4 w-4 text-gray-400" />
+          Standard Start promotion
+        </h2>
+        <p className="text-xs text-gray-500 mt-1">
+          New accounts, and Free authors who opt in, get Standard free for a set number of days. Then they move to Free automatically, with a reminder email 7 days before and a list of what changes. Nothing is deleted.
+        </p>
+      </div>
+      <StandardStartPanel />
+    </section>
+  );
+}
 
 function OnboardingTab() {
   return (

@@ -29,7 +29,14 @@ vi.mock("@/lib/db", () => ({
       findUnique: (...a: unknown[]) => subFindUnique(...a),
     },
     stripeEvent: { create: vi.fn().mockResolvedValue({}) },
+    systemConfig: { findUnique: vi.fn().mockResolvedValue(null) },
   },
+}));
+vi.mock("@/lib/move-to-free", () => ({
+  FREE_FALLBACK_THEME: "modern-minimal",
+  GRACE_DAYS: 30,
+  previewMoveToFree: vi.fn().mockResolvedValue(null),
+  describeMoveToFree: vi.fn().mockReturnValue([]),
 }));
 vi.mock("@/lib/mailer", () => ({
   sendTrialEndedEmail:          (...a: unknown[]) => { trialEnded(...a); return Promise.resolve(); },

@@ -1313,6 +1313,22 @@ export async function sendBelowMinimumPricingAlert({
   });
 }
 
+// Shared by the trial warning / ended emails: the personal "what changes" list
+// (src/lib/move-to-free.ts) and the link to the full page.
+function trialChangesBlock(changes: string[] | undefined, heading: string) {
+  if (!changes?.length) return { text: [] as string[], html: "" };
+  return {
+    text: [`${heading}:`, ...changes.map((c) => `- ${c}`)],
+    html: `
+      <div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:10px;padding:16px 20px;margin:0 0 20px;">
+        <p style="margin:0 0 8px;font-size:14px;color:#374151;"><strong>${esc(heading)}</strong></p>
+        <ul style="margin:0;padding-left:18px;font-size:14px;color:#374151;line-height:1.5;">
+          ${changes.map((c) => `<li style="margin:0 0 6px;">${esc(c)}</li>`).join("")}
+        </ul>
+      </div>`,
+  };
+}
+
 // ── Trial expiry warning email (7 days before) ───────────────────────────────
 
 export async function sendTrialExpiryWarningEmail({
@@ -1321,68 +1337,69 @@ export async function sendTrialExpiryWarningEmail({
   planName,
   expiryDate,
   daysRemaining,
+  offerName,
+  changes,
 }: {
   to: string;
   authorName: string;
   planName: string;
   expiryDate: Date;
   daysRemaining: number;
+  /** Set for the Standard-start promotion (e.g. "Christmas Special"). */
+  offerName?: string | null;
+  /** Personal list from describeMoveToFree(); empty = nothing changes beyond the plan name. */
+  changes?: string[];
 }) {
   const platformDomain = process.env.NEXT_PUBLIC_PLATFORM_DOMAIN || "authorloft.com";
   const billingUrl     = `https://www.${platformDomain}/admin/settings`;
+  const changesUrl     = `https://www.${platformDomain}/admin/plan-change`;
   const firstName      = esc(authorName.split(" ")[0]);
-  const dateStr        = expiryDate.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+  const dateStr        = expiryDate.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "America/Chicago" });
   const dayWord        = daysRemaining === 1 ? "day" : "days";
+  const what           = offerName ? `${offerName} — your free ${planName} plan` : `complimentary ${planName} trial`;
+  const block          = trialChangesBlock(changes, `What changes for your site on ${dateStr}`);
+  const nothing        = changes && changes.length === 0
+    ? `Good news: nothing on your site needs to change — you're within the Free plan's limits.`
+    : null;
 
   return sendMail({
     to,
-    subject: `Your ${planName} trial ends in ${daysRemaining} ${dayWord}`,
+    subject: offerName
+      ? `${offerName}: your free ${planName} plan ends in ${daysRemaining} ${dayWord}`
+      : `Your ${planName} trial ends in ${daysRemaining} ${dayWord}`,
     text: [
       `Hi ${firstName},`,
-      `Just a heads-up — your complimentary ${planName} trial on AuthorLoft ends in ${daysRemaining} ${dayWord} (${dateStr}).`,
-      `After that, your account will revert to the Free plan. To keep all your ${planName} features, subscribe before the trial expires.`,
-      `Upgrade here: ${billingUrl}`,
+      `A heads-up: your ${what} on AuthorLoft ends in ${daysRemaining} ${dayWord}, on ${dateStr}. After that your account moves to the Free plan automatically. You won't be charged, and nothing you've made is deleted.`,
+      ...block.text,
+      ...(nothing ? [nothing] : []),
+      `See the details: ${changesUrl}`,
+      `To keep ${planName}, subscribe before ${dateStr}: ${billingUrl}`,
       `— The AuthorLoft Team`,
     ].join("\n\n"),
-    html: wrapHtml(`Your ${planName} trial ends soon`, `
+    html: wrapHtml(`Your ${planName} plan ends on ${dateStr}`, `
       <p style="margin:0 0 16px;">Hi ${firstName},</p>
       <p style="margin:0 0 16px;">
-        Your complimentary <strong>${esc(planName)}</strong> trial is coming to an end.
+        A heads-up: your <strong>${esc(what)}</strong> ends in <strong>${daysRemaining} ${dayWord}</strong>, on <strong>${dateStr}</strong>.
+        After that your account moves to the <strong>Free plan</strong> automatically.
+        You won't be charged, and nothing you've made is deleted.
       </p>
-
-      <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:20px;margin:0 0 24px;">
-        <table width="100%" cellpadding="0" cellspacing="0">
-          <tr>
-            <td style="padding:6px 0;">
-              <span style="font-size:13px;color:#1e40af;">Trial expires</span><br/>
-              <span style="font-size:16px;font-weight:700;color:#1e3a8a;">${dateStr}</span>
-            </td>
-          </tr>
-          <tr>
-            <td style="padding:6px 0;border-top:1px solid #bfdbfe;">
-              <span style="font-size:13px;color:#1e40af;">Days remaining</span><br/>
-              <span style="font-size:16px;font-weight:700;color:#1e3a8a;">${daysRemaining} ${dayWord}</span>
-            </td>
-          </tr>
-        </table>
-      </div>
-
-      <p style="margin:0 0 24px;font-size:14px;color:#374151;">
-        After your trial ends, your account will automatically revert to the Free plan.
-        To keep all your <strong>${esc(planName)}</strong> features — including premium themes, custom domain, and direct sales — subscribe before ${dateStr}.
-      </p>
-
+      ${block.html}
+      ${nothing ? `<p style="margin:0 0 20px;font-size:14px;color:#374151;">${esc(nothing)}</p>` : ""}
       <table width="100%" cellpadding="0" cellspacing="0">
         <tr>
-          <td align="center" style="padding:4px 0 24px;">
+          <td align="center" style="padding:4px 0 12px;">
             <a href="${billingUrl}"
                style="display:inline-block;background:#1d4ed8;color:#ffffff;font-size:14px;font-weight:600;padding:12px 28px;border-radius:8px;text-decoration:none;">
-              Upgrade My Plan
+              Keep ${esc(planName)}
             </a>
           </td>
         </tr>
+        <tr>
+          <td align="center" style="padding:0 0 24px;">
+            <a href="${changesUrl}" style="font-size:13px;color:#1d4ed8;">See exactly what changes</a>
+          </td>
+        </tr>
       </table>
-
       <p style="margin:0;font-size:13px;color:#9ca3af;text-align:center;">
         Questions? Reply to this email — we're happy to help.
       </p>
@@ -1494,54 +1511,59 @@ export async function sendTrialEndedEmail({
   to,
   authorName,
   planName,
+  offerName,
+  changes,
 }: {
   to: string;
   authorName: string;
   planName: string;
+  /** Set for the Standard-start promotion (e.g. "Christmas Special"). */
+  offerName?: string | null;
+  /** Personal list from describeMoveToFree(), worked out just before the move. */
+  changes?: string[];
 }) {
   const platformDomain = process.env.NEXT_PUBLIC_PLATFORM_DOMAIN || "authorloft.com";
   const billingUrl     = `https://www.${platformDomain}/admin/settings`;
   const firstName      = esc(authorName.split(" ")[0]);
+  const what           = offerName ? `${offerName} — your free ${planName} plan —` : `complimentary ${planName} trial`;
+  const block          = trialChangesBlock(changes, "What this means for your site");
+  const generic        = changes
+    ? null
+    : `Features that aren't part of the Free plan are paused until you upgrade.`;
 
   return sendMail({
     to,
-    subject: `Your ${planName} trial has ended`,
+    subject: offerName ? `${offerName}: you're now on the Free plan` : `Your ${planName} trial has ended`,
     text: [
       `Hi ${firstName},`,
-      `Your complimentary ${planName} trial on AuthorLoft has ended. Your account has been moved back to the Free plan.`,
-      `To restore your ${planName} features, subscribe at any time: ${billingUrl}`,
-      `Your books and content are safe — nothing has been deleted.`,
+      `Your ${what} on AuthorLoft has ended, and your account is now on the Free plan. You haven't been charged.`,
+      `All your books, posts and other content are safe — nothing has been deleted.`,
+      ...block.text,
+      ...(generic ? [generic] : []),
+      `Upgrade any time to switch it all back: ${billingUrl}`,
       `— The AuthorLoft Team`,
     ].join("\n\n"),
-    html: wrapHtml(`Your ${planName} trial has ended`, `
+    html: wrapHtml(offerName ? `You're now on the Free plan` : `Your ${planName} trial has ended`, `
       <p style="margin:0 0 16px;">Hi ${firstName},</p>
       <p style="margin:0 0 16px;">
-        Your complimentary <strong>${esc(planName)}</strong> trial on AuthorLoft has ended.
-        Your account has been moved back to the <strong>Free plan</strong>.
+        Your <strong>${esc(what)}</strong> on AuthorLoft has ended, and your account is now on the <strong>Free plan</strong>.
+        You haven't been charged.
       </p>
-
-      <div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:10px;padding:20px;margin:0 0 24px;">
-        <p style="margin:0;font-size:14px;color:#374151;">
-          <strong>Don't worry</strong> — all your books, posts, and content are safe.
-          Premium features (custom domain, premium themes, direct sales) are paused until you upgrade.
-        </p>
-      </div>
-
-      <p style="margin:0 0 24px;font-size:14px;color:#374151;">
-        Ready to continue with <strong>${esc(planName)}</strong>? Subscribe anytime to restore full access instantly.
+      <p style="margin:0 0 16px;font-size:14px;color:#374151;">
+        <strong>All your books, posts and other content are safe</strong> — nothing has been deleted.
       </p>
-
+      ${block.html}
+      ${generic ? `<p style="margin:0 0 20px;font-size:14px;color:#374151;">${esc(generic)}</p>` : ""}
       <table width="100%" cellpadding="0" cellspacing="0">
         <tr>
           <td align="center" style="padding:4px 0 24px;">
             <a href="${billingUrl}"
                style="display:inline-block;background:#1d4ed8;color:#ffffff;font-size:14px;font-weight:600;padding:12px 28px;border-radius:8px;text-decoration:none;">
-              View Plans &amp; Upgrade
+              Upgrade to ${esc(planName)}
             </a>
           </td>
         </tr>
       </table>
-
       <p style="margin:0;font-size:13px;color:#9ca3af;text-align:center;">
         Questions? Reply to this email — we're here to help.
       </p>

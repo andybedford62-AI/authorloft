@@ -135,6 +135,22 @@ By subscribing to a paid plan, you authorize AuthorLoft to charge your payment m
 
 After 30 days, all payments are non-refundable. No partial refunds, credits, or exceptions will be made for cancellations, downgrades, or unused portions of any billing period, including annual subscriptions. Annual plans are billed once per year, and once the 30-day guarantee period has passed the annual payment is non-refundable.
 
+**Introductory Standard Period**
+
+From time to time we offer new accounts, and existing Free accounts, a free introductory period on the Standard plan (for example, our Christmas Special). While an offer is running, its length and the last day to join are shown on the sign-up page and in your admin dashboard.
+
+The introductory period is free. We do not ask for a payment method, and we do not charge you during or after it.
+
+At the end of the period, your account moves to the Free plan automatically. You do not need to cancel anything. We show the end date when you sign up, in your admin dashboard, and on the "What changes" page, and we email you about 7 days before it ends with a list of what will change for your account.
+
+When your account moves to the Free plan, the rules in "Cancellation, Downgrades and Plan Limits" below apply: nothing is deleted, and anything beyond the Free plan's limits stays published for a further 30 days before it is unpublished. A site theme that is not part of the Free plan is changed to a Free theme on the day of the move.
+
+You can subscribe to a paid plan at any time during or after the period. If you subscribe during it, your paid plan starts that day and replaces the free period.
+
+Each account can use an introductory period once. We may change or end an offer for new sign-ups at any time. This does not shorten a period that has already started.
+
+The 30-Day Money-Back Guarantee counts from your first paid subscription payment, not from the start of a free introductory period.
+
 **Failed Payments and Account Restriction**
 
 If a payment is unsuccessful, AuthorLoft's payment processor (Stripe) will automatically retry the charge. During this retry period you will receive email notifications advising you to update your payment method. If payment cannot be collected after the retry period, your account will be automatically restricted.

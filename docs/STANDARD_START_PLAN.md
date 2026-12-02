@@ -1,6 +1,8 @@
 # 30-day Standard start for new authors — plan (Dec 2 2026)
 
-Status: **planned. Step 0 (trial bug) fixed Dec 2 2026; the rest not built.**
+Status: **built Dec 2 2026 as the Christmas Special (live on staging once pushed; prod on promotion). Step 0 fixed. Step 1 end-to-end test set up — see "E2E test script" at the end.**
+
+First run: **Christmas Special** — 30 days of Standard for accounts created or opted in from prod launch to **Jan 6 2027** (11:59 pm Central). Config lives in `SystemConfig.standardStartDays / standardStartOfferEndsAt / standardStartName`, editable in Super Admin → Platform Settings → Standard Start. Existing Free authors can opt in once (banner in admin). Terms text to paste: `docs/TERMS_STANDARD_START_SECTION.md`.
 
 Every new author gets the **Standard plan free for their first 30 days**, then moves to the **Free plan** automatically. No card is asked for, nothing is charged, and nothing they made is deleted. They can choose to pay for Standard at any time to keep it.
 
@@ -148,3 +150,25 @@ The live Terms don't mention trials at all today (checked: the Terms saved Oct 2
 1. Step 0 (bug fix) — ship now, before Dec 24.
 2. Step 1 (end-to-end downgrade test).
 3. Steps 2, 3 and 4 together in one release: the Standard start, all the wording, and the Terms. They must go live at the same time, so nobody is put on Standard without being told.
+
+## What was built (Dec 2 2026)
+
+- `src/lib/standard-start.ts` (offer rules, once-only eligibility, Central-time dates) and `standard-start-server.ts` (`startStandardPeriod`, guarded `updateMany` so it can't start twice).
+- Starts on email sign-up (`api/auth/register`), on Google sign-up when the Terms box was ticked (`lib/auth.ts`), and by opt-in (`api/admin/standard-start`, not while impersonating).
+- Openness: register page box + Terms tick-box wording; pricing page notice; admin banner on every page with the end date, "See what changes" and "Keep Standard"; opt-in banner for eligible Free authors with a confirm that states the end date; setup window line; `/admin/plan-change` personal list (`lib/move-to-free.ts`); 7-day warning and "now on Free" emails carry the same personal list.
+- Expiry: `lib/trial-expiry.ts` (shared by the cron and Super Admin's **Run plan checks now** button on the author edit page). Promo trials are told apart from hand-granted trials by `trialStartsAt == standardStartUsedAt`.
+- PostHog: `standard_start_began` (source signup/opt_in), `standard_start_ended`, `standard_start_converted`.
+- Tests: `standard-start.test.ts` (19; the once-only guard, the Free-only rule and the impersonation block each fail when removed).
+
+## E2E test script (staging, after push)
+
+Test author: **E2E Standard Start Test** (`e2e-std-start-author`, slug `e2e-standard-start-test`, email `delivered+al-e2e@resend.dev`). 8 published books, Cinematic theme, in a Christmas Special period ending ~Dec 22. Staging and prod share the DB: only this author is touched. Claude changes the dates by SQL between steps; Andy clicks **Run plan checks now** on Super Admin → Authors → this author.
+
+1. Impersonate → banner shows "Christmas Special: Standard is free until …"; **See what changes** lists the theme change, 3 books unpublished on a date (not deleted), and the locked Standard tools.
+2. Claude sets `trialEndsAt` to now + 7.5 days → click → result `warned 1`; the email shows in Resend logs.
+3. Claude sets `trialEndsAt` in the past → click → `expired 1`: plan Free, theme Modern Minimal, "now on Free" email, 30-day grace notice on the dashboard.
+4. Claude backdates `planGraceEndsAt` → click → 3 books unpublished (`hiddenByPlanAt`), none deleted.
+5. Assign Standard in Super Admin → the 3 books come back.
+6. Check `staging.authorloft.com/register` and `/pricing` show the Christmas Special box.
+7. Claude deletes the test author and its books (after Andy confirms).
+
