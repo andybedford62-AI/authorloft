@@ -122,7 +122,7 @@ function AnnouncementModal({
             <div>
               <label htmlFor="ann-cta-url" className={labelCls}>Button link</label>
               <input id="ann-cta-url" value={form.ctaUrl} onChange={(e) => setForm({ ...form, ctaUrl: e.target.value })}
-                placeholder="/admin/press-kit" className={inputCls} />
+                placeholder="/admin/book-promo" className={inputCls} />
               <p className="text-xs text-gray-400 mt-1">An /admin/… page, or a full https:// link (opens in a new tab).</p>
             </div>
           </div>

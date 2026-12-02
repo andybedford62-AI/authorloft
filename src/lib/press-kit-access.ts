@@ -2,7 +2,7 @@
 // key, set in Super Admin → Feature Gates (default STANDARD).
 import { tierLabel } from "@/lib/feature-gates";
 
-export const BOOK_PROMO_GATE = "/admin/press-kit";
+export const BOOK_PROMO_GATE = "/admin/book-promo";
 
 /** Message shown when the author's plan is below the Book Promo gate. */
 export function bookPromoLockedMessage(required: string): string {

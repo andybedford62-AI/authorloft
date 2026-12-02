@@ -18,7 +18,7 @@ const FEATURES = [
   { key: "/admin/arcs",         label: "ARCs",           icon: BookOpen        },
   { key: "/admin/blog",         label: "Blog / News",    icon: Newspaper       },
   { key: "/admin/books",        label: "Books",          icon: BookOpen        },
-  { key: "/admin/press-kit",    label: "Book Promo",     icon: Newspaper       },
+  { key: "/admin/book-promo",   label: "Book Promo",     icon: Newspaper       },
   { key: "/admin/branding",     label: "Branding",       icon: Palette         },
   { key: "bookstore-listing",   label: "Bookstore Listing", icon: Store        },
   { key: "/admin/bundles",      label: "Bundles",        icon: Package         },

@@ -90,7 +90,7 @@ Early bird / founding member discount available to FREE users within a configura
 | **Newsletter Campaigns** (send to subscribers; starter + saved templates, autosaved drafts, send-test-to-me, scheduled sends; Courses / Music / Blog interest tags with one-click announce for new courses, releases and posts; new-track notices for music lists, manual or opt-in daily auto) | ✅ | ✅ | ✅ |
 | **Newsletter Integration** (3rd-party) | ❌ | ✅ (Resend, etc.) | ✅ (Resend, etc.) |
 | **Media Kit Page** (press kit for interviews, downloadable PDF with stats) | ❌ | ✅ | ✅ |
-| **Book Promo** (one-page promo image + PDF per book: cover, blurb, QR code, social links, six colour palettes; own Feature Gate `/admin/press-kit` set in Super Admin, default STANDARD; opened to all Dec 2 2026) | ❌ | ✅ | ✅ |
+| **Book Promo** (one-page promo image + PDF per book: cover, blurb, QR code, social links, six colour palettes; own Feature Gate `/admin/book-promo` set in Super Admin, default STANDARD; opened to all Dec 2 2026) | ❌ | ✅ | ✅ |
 | **Contact Support Form** (reach platform) | ✅ | ✅ | ✅ |
 | **Reader Feedback Dashboard** (moderate ratings) | ✅ | ✅ | ✅ |
 | **Testimonials Display** (social proof on site) | ✅ | ✅ | ✅ |

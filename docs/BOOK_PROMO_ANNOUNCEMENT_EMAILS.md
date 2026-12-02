@@ -30,7 +30,7 @@ Most of it is filled in from your book page and profile, and you can edit any fi
 
 To try it, go to **Admin → Audience → Book Promo** and choose a book. The book needs to be published and have a cover.
 
-[Make a Book Promo](https://www.authorloft.com/admin/press-kit)
+[Make a Book Promo](https://www.authorloft.com/admin/book-promo)
 
 If you have questions or ideas for it, reply to this email.
 

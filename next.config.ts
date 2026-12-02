@@ -73,6 +73,8 @@ const nextConfig: NextConfig = {
       },
       // Nov 2026: the HeyCatch-powered /blog/guides section was removed (trial ended,
       // no traffic). Old URLs go to the main guides index.
+      // Dec 2026: Book Promo moved from its working name /admin/press-kit (query string kept).
+      { source: "/admin/press-kit", destination: "/admin/book-promo", permanent: true },
       { source: "/blog/guides", destination: "/guides", permanent: true },
       { source: "/blog/guides/:slug", destination: "/guides", permanent: true },
       // These two blog posts duplicated existing Guide articles on the exact

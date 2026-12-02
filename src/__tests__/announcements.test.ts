@@ -65,7 +65,7 @@ describe("pickAnnouncement", () => {
 
 describe("button link", () => {
   it("allows /admin paths and https only", () => {
-    expect(isAllowedCtaUrl("/admin/press-kit")).toBe(true);
+    expect(isAllowedCtaUrl("/admin/book-promo")).toBe(true);
     expect(isAllowedCtaUrl("https://www.authorloft.com/pricing")).toBe(true);
     expect(isAllowedCtaUrl("http://example.com")).toBe(false);
     expect(isAllowedCtaUrl("javascript:alert(1)")).toBe(false);
@@ -91,7 +91,7 @@ describe("announcementSchema", () => {
     expect(announcementSchema.safeParse({ ...base, ctaLabel: "Go", ctaUrl: "http://x.com" }).success).toBe(false);
     expect(announcementSchema.safeParse({ ...base, endsAt: new Date(now.getTime() - day).toISOString() }).success).toBe(false);
     expect(announcementSchema.safeParse({ ...base, title: "x".repeat(81) }).success).toBe(false);
-    expect(announcementSchema.safeParse({ ...base, ctaLabel: "Try it", ctaUrl: "/admin/press-kit" }).success).toBe(true);
+    expect(announcementSchema.safeParse({ ...base, ctaLabel: "Try it", ctaUrl: "/admin/book-promo" }).success).toBe(true);
   });
 });
 

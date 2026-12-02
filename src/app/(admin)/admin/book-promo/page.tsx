@@ -83,7 +83,7 @@ export default async function AdminPressKitPage({
             {books.map((b) => (
               <Link
                 key={b.id}
-                href={`/admin/press-kit?book=${b.id}`}
+                href={`/admin/book-promo?book=${b.id}`}
                 aria-current={b.id === selectedId ? "page" : undefined}
                 className={`px-3 py-1.5 text-sm rounded-lg border ${
                   b.id === selectedId
