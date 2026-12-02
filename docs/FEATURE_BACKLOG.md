@@ -237,8 +237,20 @@ Manual (non-metric) status flag shipped Aug 9, 2026 — `Author.isFoundingMember
 
 ---
 
+## Onboarding
+
+- [ ] **Simpler onboarding** — plan: `docs/ONBOARDING_SIMPLIFICATION_PLAN.md`. Only 4 of 13 signups in the last 60 days added content.
+  - [x] 1 content-first setup window, bio optional; 2 Terms box on Google sign-up; 3 music step in the window; 6 PostHog step events — **built Dec 2 2026, on staging**
+  - [ ] 4 one setup checklist (with admin menu G) *(small)*
+  - [ ] 5 "Need a hand? Ask us" link in the setup window *(small)*
+  - [ ] 7 decide the day-14 auto-delete (recommended: stop deleting) *(decision)*
+  - [ ] 8 email the 11 stalled authors once 1–3 are in prod *(no code)*
+
+---
+
 ## Admin menu
 
+- [ ] **Hide Getting Started once set up (G)** — leaves the menu when the 5 essentials are done (email verified, bio, photo/logo, contact email, one content item); still in search. Plan: section G of `docs/ADMIN_MENU_SIMPLIFICATION_PLAN.md`. *(small)*
 - [ ] **Admin page merges (F)** — Appearance + Branding into "Design"; Search Engines + SEO Audit into "SEO". *(medium)*
 
 ---

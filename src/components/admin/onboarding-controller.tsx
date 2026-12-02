@@ -46,10 +46,11 @@ export function OnboardingController({
   const wantsBook   = !wantsCourse && !wantsMusic;
 
   const incompleteTasks = [
-    !hasBio                    && { label: "Complete your author bio and profile photo", href: "/admin/branding",   icon: User },
+    // Content first — the same order as the setup window.
     wantsBook   && !hasBook    && { label: "Add your first book",                        href: "/admin/books/new",  icon: BookOpen },
     wantsCourse && !hasCourse  && { label: "Add your first course",                      href: "/admin/courses/new", icon: GraduationCap },
     wantsMusic  && !hasMusic   && { label: "Add your first music list / album",          href: "/admin/music/new",  icon: Music },
+    !hasBio                    && { label: "Add a short bio and profile photo",          href: "/admin/branding",   icon: User },
   ].filter(Boolean) as { label: string; href: string; icon: React.ElementType }[];
 
   return (

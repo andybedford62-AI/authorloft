@@ -1,11 +1,15 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { cspSafeImageSrc } from "@/lib/csp-safe-image";
 import {
+  type CreatorType, type OnboardingEvent, type OnboardingPhase,
+  contentPhase, onboardingProgressSteps,
+} from "@/lib/onboarding-steps";
+import {
   User, BookOpen, GraduationCap, Music, ChevronRight, ChevronLeft,
-  Upload, CheckCircle, ExternalLink, Loader2, X, Store, FileText,
+  Upload, CheckCircle, ExternalLink, Loader2, X, Store, FileText, Link2,
 } from "lucide-react";
 
 function toSlug(title: string): string {
@@ -16,9 +20,6 @@ function toSlug(title: string): string {
     .slice(0, 55);
   return base || `book-${Date.now()}`;
 }
-
-type CreatorType = "book" | "course" | "music";
-type Phase = "type" | "bio" | "book" | "course" | "celebration";
 
 interface BioState {
   bio: string;
@@ -42,16 +43,28 @@ interface CourseState {
   lessonTitle: string;
 }
 
-/** The phases that actually appear (in order) for a given creator type — used both
- *  to decide what's next and to compute the "Step X of N" progress indicator.
- *  "music" has no in-wizard creation phase — bio is the last step before the
- *  author is handed off to /admin/music/new (see handleContinueToMusic). */
-function getPhaseOrder(creatorType: CreatorType | null): Phase[] {
-  if (creatorType === "course") return ["type", "bio", "course", "celebration"];
-  if (creatorType === "music")  return ["type", "bio"];
-  return ["type", "bio", "book", "celebration"]; // default / "book"
+interface MusicState {
+  title: string;
+  trackUrl: string;
 }
 
+/** Sends a setup-window step event to PostHog (server-side). Never blocks the UI. */
+function track(event: OnboardingEvent, step: OnboardingPhase, creatorType: CreatorType | null) {
+  fetch("/api/admin/onboarding-event", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ event, step, creatorType }),
+  }).catch(() => {});
+}
+
+/**
+ * First-run setup window: What will you create? → first book / course / music
+ * list → About you (optional) → Your site is live.
+ *
+ * Each step saves when it's finished, so closing the window never throws work
+ * away. The content step comes first because a required bio before the first
+ * book was where most new authors stopped (docs/ONBOARDING_SIMPLIFICATION_PLAN.md).
+ */
 export function OnboardingGuidedModal({
   show,
   authorSlug,
@@ -62,12 +75,12 @@ export function OnboardingGuidedModal({
   onDismiss?: () => void;
 }) {
   const router = useRouter();
-  const [phase, setPhase] = useState<Phase>("type");
+  const [phase, setPhase] = useState<OnboardingPhase>("type");
   const [creatorType, setCreatorType] = useState<CreatorType | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [createdBook, setCreatedBook] = useState(false);
-  const [createdCourse, setCreatedCourse] = useState(false);
+  const [created, setCreated] = useState<"book" | "course" | "music" | null>(null);
+  const [musicNote, setMusicNote] = useState<string | null>(null);
 
   const [bio, setBio] = useState<BioState>({
     bio: "",
@@ -91,12 +104,40 @@ export function OnboardingGuidedModal({
     lessonTitle: "Lesson 1",
   });
 
+  const [music, setMusic] = useState<MusicState>({ title: "", trackUrl: "" });
+
   const profileRef = useRef<HTMLInputElement>(null);
   const coverRef = useRef<HTMLInputElement>(null);
+
+  // One "viewed" event per screen shown (and again if they come back to it).
+  useEffect(() => {
+    if (show) track("onboarding_step_viewed", phase, creatorType);
+    // creatorType is sent as context only; a change of type always changes phase too.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [show, phase]);
 
   if (!show) return null;
 
   const siteUrl = `https://${authorSlug}.authorloft.com`;
+
+  // ── Close ────────────────────────────────────────────────────────────────
+  // Once the first content exists, onboarding is complete on the server, so a
+  // refresh swaps the dashboard to its normal view behind the closed window.
+
+  function handleClose() {
+    if (phase !== "celebration") track("onboarding_closed", phase, creatorType);
+    onDismiss?.();
+    if (created) router.refresh();
+  }
+
+  function closeButton(className = "") {
+    if (!onDismiss) return null;
+    return (
+      <button onClick={handleClose} className={`p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors -mt-1 -mr-1 ${className}`} aria-label="Close">
+        <X className="h-4 w-4" />
+      </button>
+    );
+  }
 
   // ── Image helpers ────────────────────────────────────────────────────────
 
@@ -115,8 +156,10 @@ export function OnboardingGuidedModal({
   // ── Step 0: creator type ─────────────────────────────────────────────────
 
   function handleTypeSelect(type: CreatorType) {
+    track("onboarding_step_completed", "type", type);
     setCreatorType(type);
-    setPhase("bio");
+    setError(null);
+    setPhase(contentPhase(type));
     // Informational field only (doesn't gate any feature) — fire-and-forget is fine.
     fetch("/api/admin/onboarding-type", {
       method: "PATCH",
@@ -135,97 +178,28 @@ export function OnboardingGuidedModal({
     }
   }
 
-  // ── Step navigation ──────────────────────────────────────────────────────
-
-  function goNext() {
-    if (!bio.bio.trim() || bio.bio.trim().length < 30) {
-      setError("Please write at least 30 characters about yourself.");
-      return;
-    }
+  function backToType() {
     setError(null);
-    if (creatorType === "music") {
-      handleContinueToMusic();
-      return;
-    }
-    setPhase(creatorType === "course" ? "course" : "book");
+    setPhase("type");
   }
 
-  function goBack() {
-    setError(null);
-    setPhase("bio");
-  }
-
-  // ── Music: save bio, then hand off to the dedicated music setup page ───────
-  // Music lists are built with a paste-links / YouTube-import form that
-  // already exists at /admin/music/new — no need to duplicate it as a wizard
-  // step. The author can save that page with just a title and add tracks later.
-
-  async function handleContinueToMusic() {
-    setError(null);
-    setSaving(true);
-    try {
-      let profileImageUrl: string | undefined;
-      if (bio.profileFile) {
-        const fd = new FormData();
-        fd.append("file", bio.profileFile);
-        const res = await fetch("/api/admin/upload/profile", { method: "POST", body: fd });
-        if (res.ok) profileImageUrl = (await res.json()).url;
-      }
-      const shortBio = bio.bio.trim().slice(0, 155);
-      await fetch("/api/admin/branding", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          bio: bio.bio.trim(),
-          shortBio,
-          tagline:      bio.tagline.trim()      || undefined,
-          contactEmail: bio.contactEmail.trim() || undefined,
-          ...(profileImageUrl ? { profileImageUrl } : {}),
-        }),
-      });
-
-      router.push("/admin/music/new");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
-      setSaving(false);
-    }
+  function contentDone(kind: "book" | "course" | "music") {
+    track("onboarding_step_completed", kind, creatorType);
+    setCreated(kind);
+    setPhase("about");
   }
 
   // ── Create book ───────────────────────────────────────────────────────────
 
   async function handleCreateBook() {
     if (!book.title.trim()) {
-      setError("Book title is required.");
+      setError("Please enter your book's title.");
       return;
     }
     setError(null);
     setSaving(true);
 
     try {
-      // 1. Upload profile image (if selected)
-      let profileImageUrl: string | undefined;
-      if (bio.profileFile) {
-        const fd = new FormData();
-        fd.append("file", bio.profileFile);
-        const res = await fetch("/api/admin/upload/profile", { method: "POST", body: fd });
-        if (res.ok) profileImageUrl = (await res.json()).url;
-      }
-
-      // 2. Save bio/profile data via existing branding endpoint
-      const shortBio = bio.bio.trim().slice(0, 155);
-      await fetch("/api/admin/branding", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          bio: bio.bio.trim(),
-          shortBio,
-          tagline:      bio.tagline.trim()      || undefined,
-          contactEmail: bio.contactEmail.trim() || undefined,
-          ...(profileImageUrl ? { profileImageUrl } : {}),
-        }),
-      });
-
-      // 3. Upload cover image (if selected)
       let coverImageUrl: string | undefined;
       if (book.coverFile) {
         const fd = new FormData();
@@ -234,7 +208,7 @@ export function OnboardingGuidedModal({
         if (res.ok) coverImageUrl = (await res.json()).url;
       }
 
-      // 4. Create book — also sets onboardingCompletedAt via existing API logic
+      // Also sets onboardingCompletedAt via existing API logic
       const res = await fetch("/api/admin/books", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -251,9 +225,7 @@ export function OnboardingGuidedModal({
         const data = await res.json().catch(() => ({}));
         throw new Error(data.error ?? "Failed to create book. Please try again.");
       }
-
-      setCreatedBook(true);
-      setPhase("celebration");
+      contentDone("book");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
     } finally {
@@ -265,37 +237,13 @@ export function OnboardingGuidedModal({
 
   async function handleCreateCourse() {
     if (!course.title.trim()) {
-      setError("Course title is required.");
+      setError("Please enter your course's title.");
       return;
     }
     setError(null);
     setSaving(true);
 
     try {
-      // Bio hasn't been saved yet if this is the course-only path (book path
-      // saves it in step 2) — do it here too so it's never skipped.
-      if (creatorType === "course") {
-        let profileImageUrl: string | undefined;
-        if (bio.profileFile) {
-          const fd = new FormData();
-          fd.append("file", bio.profileFile);
-          const res = await fetch("/api/admin/upload/profile", { method: "POST", body: fd });
-          if (res.ok) profileImageUrl = (await res.json()).url;
-        }
-        const shortBio = bio.bio.trim().slice(0, 155);
-        await fetch("/api/admin/branding", {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            bio: bio.bio.trim(),
-            shortBio,
-            tagline:      bio.tagline.trim()      || undefined,
-            contactEmail: bio.contactEmail.trim() || undefined,
-            ...(profileImageUrl ? { profileImageUrl } : {}),
-          }),
-        });
-      }
-
       const res = await fetch("/api/admin/courses", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -314,14 +262,100 @@ export function OnboardingGuidedModal({
         const data = await res.json().catch(() => ({}));
         throw new Error(data.error ?? "Failed to create course. Please try again.");
       }
-
-      setCreatedCourse(true);
-      setPhase("celebration");
+      contentDone("course");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
     } finally {
       setSaving(false);
     }
+  }
+
+  // ── Create music list ─────────────────────────────────────────────────────
+  // A short version of /admin/music/new: a title and, optionally, one track
+  // link. More tracks, artwork and listen links are added from Music later.
+
+  async function handleCreateMusic() {
+    if (!music.title.trim()) {
+      setError("Please enter a name for your album or playlist.");
+      return;
+    }
+    setError(null);
+    setSaving(true);
+
+    try {
+      const url = music.trackUrl.trim();
+      const res = await fetch("/api/admin/music", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title:       music.title.trim(),
+          tracks:      url ? [{ url }] : [],
+          isPublished: true,
+        }),
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error ?? "Failed to create music list. Please try again.");
+      if (Array.isArray(data.warnings) && data.warnings.length) {
+        setMusicNote("That track link couldn't be used, so your list was saved without it. You can add tracks from Music.");
+      }
+      contentDone("music");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  // ── About you (optional) ──────────────────────────────────────────────────
+  // Only the fields the author filled in are sent, so skipping a field never
+  // blanks something already on their profile (e.g. a Google photo).
+
+  async function handleSaveAbout() {
+    const text = bio.bio.trim();
+    const tagline = bio.tagline.trim();
+    const contactEmail = bio.contactEmail.trim();
+    if (!text && !tagline && !contactEmail && !bio.profileFile) {
+      handleSkipAbout();
+      return;
+    }
+    setError(null);
+    setSaving(true);
+    try {
+      let profileImageUrl: string | undefined;
+      if (bio.profileFile) {
+        const fd = new FormData();
+        fd.append("file", bio.profileFile);
+        const res = await fetch("/api/admin/upload/profile", { method: "POST", body: fd });
+        if (res.ok) profileImageUrl = (await res.json()).url;
+      }
+      const res = await fetch("/api/admin/branding", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...(text ? { bio: text, shortBio: text.slice(0, 155) } : {}),
+          ...(tagline ? { tagline } : {}),
+          ...(contactEmail ? { contactEmail } : {}),
+          ...(profileImageUrl ? { profileImageUrl } : {}),
+        }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error ?? "Couldn't save your details. Try again, or skip for now.");
+      }
+      track("onboarding_step_completed", "about", creatorType);
+      setPhase("celebration");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong. Try again, or skip for now.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function handleSkipAbout() {
+    track("onboarding_step_skipped", "about", creatorType);
+    setError(null);
+    setPhase("celebration");
   }
 
   function handleDone() {
@@ -330,9 +364,40 @@ export function OnboardingGuidedModal({
 
   // ── Progress indicator helpers ──────────────────────────────────────────
 
-  const progressPhases: Phase[] = getPhaseOrder(creatorType).filter(p => p !== "type" && p !== "celebration");
+  const progressPhases = onboardingProgressSteps(creatorType);
   const progressCurrent = progressPhases.indexOf(phase) + 1;
   const progressTotal   = progressPhases.length;
+
+  const typeLabel = creatorType === "music" ? "Music" : creatorType === "course" ? "Course" : "Book";
+
+  function changeTypeLink() {
+    return (
+      <button
+        type="button"
+        onClick={backToType}
+        disabled={saving}
+        className="text-xs text-gray-400 hover:text-gray-600 flex items-center gap-1 mb-4"
+      >
+        <ChevronLeft className="h-3 w-3" /> Change what I&apos;m creating (currently: {typeLabel})
+      </button>
+    );
+  }
+
+  function publishButton(onClick: () => void) {
+    return (
+      <button
+        onClick={onClick}
+        disabled={saving}
+        className="w-full py-3 px-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl text-sm flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
+      >
+        {saving ? (
+          <><Loader2 className="h-4 w-4 animate-spin" /> Publishing...</>
+        ) : (
+          <>Publish My Site <ChevronRight className="h-4 w-4" /></>
+        )}
+      </button>
+    );
+  }
 
   // ── Phase: creator type ─────────────────────────────────────────────────
 
@@ -341,11 +406,7 @@ export function OnboardingGuidedModal({
       <Shell>
         <div className="p-8">
           <div className="flex items-start justify-between mb-0">
-            {onDismiss && (
-              <button onClick={onDismiss} className="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors -mt-1 -mr-1 ml-auto" aria-label="Close">
-                <X className="h-4 w-4" />
-              </button>
-            )}
+            {closeButton("ml-auto")}
           </div>
 
           <p className="text-xs font-semibold text-blue-600 uppercase tracking-wide mb-1">
@@ -353,7 +414,7 @@ export function OnboardingGuidedModal({
           </p>
           <h2 className="text-2xl font-bold text-gray-900">What will you create first?</h2>
           <p className="text-sm text-gray-500 mt-1 mb-6">
-            You can always add more later — nothing here is locked in.
+            Two quick steps and your site is live. You can add more later — nothing here is locked in.
           </p>
 
           <div className="space-y-3">
@@ -381,143 +442,6 @@ export function OnboardingGuidedModal({
     );
   }
 
-  // ── Phase: Bio & Profile ─────────────────────────────────────────────────
-
-  if (phase === "bio") {
-    return (
-      <Shell>
-        <div className="p-8">
-          {/* Progress indicator */}
-          <div className="flex items-start justify-between mb-0">
-            <StepProgress current={progressCurrent} total={progressTotal} />
-            {onDismiss && (
-              <button onClick={onDismiss} className="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors -mt-1 -mr-1" aria-label="Close">
-                <X className="h-4 w-4" />
-              </button>
-            )}
-          </div>
-
-          <p className="text-xs font-semibold text-blue-600 uppercase tracking-wide mb-1">
-            Welcome to AuthorLoft
-          </p>
-          <h2 className="text-2xl font-bold text-gray-900">Tell your audience about yourself</h2>
-          <p className="text-sm text-gray-500 mt-1 mb-3">
-            This appears on your live site right away.
-          </p>
-          <button
-            type="button"
-            onClick={() => setPhase("type")}
-            className="text-xs text-gray-400 hover:text-gray-600 flex items-center gap-1 mb-4"
-          >
-            <ChevronLeft className="h-3 w-3" /> Change what I&apos;m creating{creatorType ? ` (currently: ${creatorType === "music" ? "Music" : creatorType === "course" ? "Course" : "Book"})` : ""}
-          </button>
-
-          {/* Profile photo */}
-          <div className="mb-5">
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Profile Photo <span className="text-gray-400 font-normal">(optional)</span>
-            </label>
-            <div className="flex items-center gap-4">
-              <button
-                type="button"
-                onClick={() => profileRef.current?.click()}
-                className="w-20 h-20 rounded-full bg-gray-100 border-2 border-dashed border-gray-300 flex items-center justify-center overflow-hidden hover:border-blue-400 transition-colors flex-shrink-0"
-                aria-label="Upload profile photo"
-              >
-                {bio.profilePreview ? (
-                  <img src={cspSafeImageSrc(bio.profilePreview)} alt="Profile preview" className="w-full h-full object-cover" />
-                ) : (
-                  <User className="h-8 w-8 text-gray-400" />
-                )}
-              </button>
-              <div>
-                <button
-                  type="button"
-                  onClick={() => profileRef.current?.click()}
-                  className="text-sm text-blue-600 hover:text-blue-700 font-medium flex items-center gap-1"
-                >
-                  <Upload className="h-3.5 w-3.5" />
-                  {bio.profilePreview ? "Change photo" : "Upload photo"}
-                </button>
-                <p className="text-xs text-gray-400 mt-0.5">JPG, PNG, WebP · max 5 MB</p>
-              </div>
-            </div>
-            <input
-              ref={profileRef}
-              type="file"
-              accept="image/jpeg,image/png,image/webp,image/gif"
-              className="hidden"
-              onChange={onProfilePick}
-            />
-          </div>
-
-          {/* Bio */}
-          <div className="mb-4">
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              About You <span className="text-red-500">*</span>
-            </label>
-            <textarea
-              value={bio.bio}
-              onChange={e => setBio(p => ({ ...p, bio: e.target.value }))}
-              rows={4}
-              maxLength={1000}
-              placeholder="Tell your audience who you are and what makes your work unique..."
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
-            />
-            <div className="flex justify-between mt-1">
-              <p className="text-xs text-gray-400">Minimum 30 characters</p>
-              <p className="text-xs text-gray-400">{bio.bio.length}/1000</p>
-            </div>
-          </div>
-
-          {/* Tagline */}
-          <div className="mb-4">
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Tagline <span className="text-gray-400 font-normal">(optional)</span>
-            </label>
-            <input
-              type="text"
-              value={bio.tagline}
-              onChange={e => setBio(p => ({ ...p, tagline: e.target.value }))}
-              maxLength={100}
-              placeholder="e.g. Award-winning author of gripping thrillers"
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-            />
-          </div>
-
-          {/* Contact email */}
-          <div className="mb-6">
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Contact Email <span className="text-gray-400 font-normal">(optional)</span>
-            </label>
-            <input
-              type="email"
-              value={bio.contactEmail}
-              onChange={e => setBio(p => ({ ...p, contactEmail: e.target.value }))}
-              placeholder="hello@example.com"
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-            />
-            <p className="text-xs text-gray-400 mt-1">Displayed on your contact page for enquiries.</p>
-          </div>
-
-          {error && <ErrorBanner message={error} />}
-
-          <button
-            onClick={goNext}
-            disabled={saving}
-            className="w-full py-3 px-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl transition-colors text-sm flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
-          >
-            {saving ? (
-              <><Loader2 className="h-4 w-4 animate-spin" /> Saving...</>
-            ) : (
-              <>Next: Add Your {creatorType === "course" ? "Course" : creatorType === "music" ? "Music" : "Book"} <ChevronRight className="h-4 w-4" /></>
-            )}
-          </button>
-        </div>
-      </Shell>
-    );
-  }
-
   // ── Phase: First Book ────────────────────────────────────────────────────
 
   if (phase === "book") {
@@ -526,20 +450,14 @@ export function OnboardingGuidedModal({
         <div className="p-8">
           <div className="flex items-start justify-between mb-0">
             <StepProgress current={progressCurrent} total={progressTotal} />
-            {onDismiss && (
-              <button onClick={onDismiss} className="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors -mt-1 -mr-1" aria-label="Close">
-                <X className="h-4 w-4" />
-              </button>
-            )}
+            {closeButton()}
           </div>
 
-          <p className="text-xs font-semibold text-blue-600 uppercase tracking-wide mb-1">
-            Almost there
-          </p>
           <h2 className="text-2xl font-bold text-gray-900">Add your first book</h2>
-          <p className="text-sm text-gray-500 mt-1 mb-6">
-            It will appear on your live site as soon as you publish.
+          <p className="text-sm text-gray-500 mt-1 mb-3">
+            Only the title is needed now. It appears on your live site straight away.
           </p>
+          {changeTypeLink()}
 
           {/* Book title */}
           <div className="mb-4">
@@ -612,27 +530,7 @@ export function OnboardingGuidedModal({
           </div>
 
           {error && <ErrorBanner message={error} />}
-
-          <div className="flex gap-3">
-            <button
-              onClick={goBack}
-              disabled={saving}
-              className="py-3 px-4 border border-gray-300 text-gray-700 font-medium rounded-xl text-sm flex items-center gap-1.5 hover:bg-gray-50 disabled:opacity-50 transition-colors"
-            >
-              <ChevronLeft className="h-4 w-4" /> Back
-            </button>
-            <button
-              onClick={handleCreateBook}
-              disabled={saving}
-              className="flex-1 py-3 px-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl text-sm flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
-            >
-              {saving ? (
-                <><Loader2 className="h-4 w-4 animate-spin" /> Publishing...</>
-              ) : (
-                <>Publish My Site <ChevronRight className="h-4 w-4" /></>
-              )}
-            </button>
-          </div>
+          {publishButton(handleCreateBook)}
 
           <p className="text-center text-xs text-gray-400 mt-3">
             You can add more books, update details, and upload files after publishing.
@@ -650,20 +548,14 @@ export function OnboardingGuidedModal({
         <div className="p-8">
           <div className="flex items-start justify-between mb-0">
             <StepProgress current={progressCurrent} total={progressTotal} />
-            {onDismiss && (
-              <button onClick={onDismiss} className="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors -mt-1 -mr-1" aria-label="Close">
-                <X className="h-4 w-4" />
-              </button>
-            )}
+            {closeButton()}
           </div>
 
-          <p className="text-xs font-semibold text-blue-600 uppercase tracking-wide mb-1">
-            Almost there
-          </p>
           <h2 className="text-2xl font-bold text-gray-900">Add your first course</h2>
-          <p className="text-sm text-gray-500 mt-1 mb-6">
-            Just the basics for now — add more modules, lessons, and video anytime from the Courses tab.
+          <p className="text-sm text-gray-500 mt-1 mb-3">
+            Only the title is needed now — add more modules, lessons, and video anytime from Courses.
           </p>
+          {changeTypeLink()}
 
           {/* Course title */}
           <div className="mb-4">
@@ -727,29 +619,7 @@ export function OnboardingGuidedModal({
           </div>
 
           {error && <ErrorBanner message={error} />}
-
-          <div className="flex gap-3">
-            {creatorType === "course" && (
-              <button
-                onClick={goBack}
-                disabled={saving}
-                className="py-3 px-4 border border-gray-300 text-gray-700 font-medium rounded-xl text-sm flex items-center gap-1.5 hover:bg-gray-50 disabled:opacity-50 transition-colors"
-              >
-                <ChevronLeft className="h-4 w-4" /> Back
-              </button>
-            )}
-            <button
-              onClick={handleCreateCourse}
-              disabled={saving}
-              className="flex-1 py-3 px-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl text-sm flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
-            >
-              {saving ? (
-                <><Loader2 className="h-4 w-4 animate-spin" /> Publishing...</>
-              ) : (
-                <>Publish My Site <ChevronRight className="h-4 w-4" /></>
-              )}
-            </button>
-          </div>
+          {publishButton(handleCreateCourse)}
 
           <p className="text-center text-xs text-gray-400 mt-3">
             You can add more modules, lessons, and video after publishing.
@@ -759,12 +629,191 @@ export function OnboardingGuidedModal({
     );
   }
 
+  // ── Phase: First music list ──────────────────────────────────────────────
+
+  if (phase === "music") {
+    return (
+      <Shell>
+        <div className="p-8">
+          <div className="flex items-start justify-between mb-0">
+            <StepProgress current={progressCurrent} total={progressTotal} />
+            {closeButton()}
+          </div>
+
+          <h2 className="text-2xl font-bold text-gray-900">Add your first album or playlist</h2>
+          <p className="text-sm text-gray-500 mt-1 mb-3">
+            Only the name is needed now — add more tracks, artwork, and listen links anytime from Music.
+          </p>
+          {changeTypeLink()}
+
+          <div className="mb-4">
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Album or Playlist Name <span className="text-red-500">*</span>
+            </label>
+            <input
+              type="text"
+              value={music.title}
+              onChange={e => setMusic(p => ({ ...p, title: e.target.value }))}
+              maxLength={200}
+              placeholder="e.g. Summer Sessions"
+              autoFocus
+              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
+
+          <div className="mb-6">
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              First Track Link <span className="text-gray-400 font-normal">(optional)</span>
+            </label>
+            <div className="relative">
+              <Link2 className="h-4 w-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="url"
+                value={music.trackUrl}
+                onChange={e => setMusic(p => ({ ...p, trackUrl: e.target.value }))}
+                placeholder="https://suno.com/song/… or a YouTube / Spotify link"
+                className="w-full border border-gray-300 rounded-lg pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+            <p className="text-xs text-gray-400 mt-1">We fill in the track name and artwork from the link.</p>
+          </div>
+
+          {error && <ErrorBanner message={error} />}
+          {publishButton(handleCreateMusic)}
+        </div>
+      </Shell>
+    );
+  }
+
+  // ── Phase: About you (optional) ──────────────────────────────────────────
+
+  if (phase === "about") {
+    return (
+      <Shell>
+        <div className="p-8">
+          <div className="flex items-start justify-between mb-0">
+            <StepProgress current={progressCurrent} total={progressTotal} />
+            {closeButton()}
+          </div>
+
+          <p className="text-xs font-semibold text-green-600 uppercase tracking-wide mb-1 flex items-center gap-1">
+            <CheckCircle className="h-3.5 w-3.5" /> Your {typeLabel.toLowerCase()} is published
+          </p>
+          <h2 className="text-2xl font-bold text-gray-900">Tell visitors about yourself</h2>
+          <p className="text-sm text-gray-500 mt-1 mb-5">
+            Optional — fill in what you have now, or skip and do it later from Branding.
+          </p>
+
+          {/* Profile photo */}
+          <div className="mb-5">
+            <label className="block text-sm font-medium text-gray-700 mb-2">Profile Photo</label>
+            <div className="flex items-center gap-4">
+              <button
+                type="button"
+                onClick={() => profileRef.current?.click()}
+                className="w-20 h-20 rounded-full bg-gray-100 border-2 border-dashed border-gray-300 flex items-center justify-center overflow-hidden hover:border-blue-400 transition-colors flex-shrink-0"
+                aria-label="Upload profile photo"
+              >
+                {bio.profilePreview ? (
+                  <img src={cspSafeImageSrc(bio.profilePreview)} alt="Profile preview" className="w-full h-full object-cover" />
+                ) : (
+                  <User className="h-8 w-8 text-gray-400" />
+                )}
+              </button>
+              <div>
+                <button
+                  type="button"
+                  onClick={() => profileRef.current?.click()}
+                  className="text-sm text-blue-600 hover:text-blue-700 font-medium flex items-center gap-1"
+                >
+                  <Upload className="h-3.5 w-3.5" />
+                  {bio.profilePreview ? "Change photo" : "Upload photo"}
+                </button>
+                <p className="text-xs text-gray-400 mt-0.5">JPG, PNG, WebP · max 5 MB</p>
+              </div>
+            </div>
+            <input
+              ref={profileRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/gif"
+              className="hidden"
+              onChange={onProfilePick}
+            />
+          </div>
+
+          {/* Bio */}
+          <div className="mb-4">
+            <label className="block text-sm font-medium text-gray-700 mb-1">About You</label>
+            <textarea
+              value={bio.bio}
+              onChange={e => setBio(p => ({ ...p, bio: e.target.value }))}
+              rows={3}
+              maxLength={1000}
+              placeholder="A sentence or two is plenty — who you are and what you create."
+              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+            />
+            <p className="text-xs text-gray-400 mt-1 text-right">{bio.bio.length}/1000</p>
+          </div>
+
+          {/* Tagline */}
+          <div className="mb-4">
+            <label className="block text-sm font-medium text-gray-700 mb-1">Tagline</label>
+            <input
+              type="text"
+              value={bio.tagline}
+              onChange={e => setBio(p => ({ ...p, tagline: e.target.value }))}
+              maxLength={100}
+              placeholder="e.g. Award-winning author of gripping thrillers"
+              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
+
+          {/* Contact email */}
+          <div className="mb-6">
+            <label className="block text-sm font-medium text-gray-700 mb-1">Contact Email</label>
+            <input
+              type="email"
+              value={bio.contactEmail}
+              onChange={e => setBio(p => ({ ...p, contactEmail: e.target.value }))}
+              placeholder="hello@example.com"
+              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+            <p className="text-xs text-gray-400 mt-1">Shown on your contact page for enquiries.</p>
+          </div>
+
+          {error && <ErrorBanner message={error} />}
+
+          <div className="flex gap-3">
+            <button
+              onClick={handleSkipAbout}
+              disabled={saving}
+              className="py-3 px-4 border border-gray-300 text-gray-700 font-medium rounded-xl text-sm hover:bg-gray-50 disabled:opacity-50 transition-colors"
+            >
+              Skip for now
+            </button>
+            <button
+              onClick={handleSaveAbout}
+              disabled={saving}
+              className="flex-1 py-3 px-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl text-sm flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
+            >
+              {saving ? (
+                <><Loader2 className="h-4 w-4 animate-spin" /> Saving...</>
+              ) : (
+                <>Save and finish <ChevronRight className="h-4 w-4" /></>
+              )}
+            </button>
+          </div>
+        </div>
+      </Shell>
+    );
+  }
+
   // ── Phase: Celebration ───────────────────────────────────────────────────
 
-  const headline = createdBook && createdCourse
-    ? "Your book and course are live!"
-    : createdCourse
+  const headline = created === "course"
     ? "Your course is live!"
+    : created === "music"
+    ? "Your music is live!"
     : "Your author site is live!";
 
   return (
@@ -783,6 +832,10 @@ export function OnboardingGuidedModal({
         >
           {siteUrl} <ExternalLink className="h-3.5 w-3.5 flex-shrink-0" />
         </a>
+
+        {musicNote && (
+          <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mb-6 -mt-4">{musicNote}</p>
+        )}
 
         <div className="flex flex-col gap-3">
           <a
@@ -805,11 +858,10 @@ export function OnboardingGuidedModal({
           <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">Next steps (optional)</p>
           <ul className="space-y-2">
             {[
-              !createdBook   && { icon: BookOpen,      text: "Add a book to complement your course (Books tab)" },
-              !createdCourse && { icon: GraduationCap, text: "Add a course to teach what you know (Courses tab)" },
-              createdBook    && { icon: FileText,      text: "Upload a DOCX manuscript and auto-convert it to ePub (Format tab)" },
-              { icon: Store, text: "List in the AuthorLoft Bookstore (STANDARD+ feature)" },
-              { icon: User,  text: "Connect Stripe to sell directly" },
+              created === "book"  && { icon: FileText, text: "Upload a DOCX manuscript and auto-convert it to ePub (Format tab)" },
+              created === "music" && { icon: Music,    text: "Add more tracks, artwork and listen links (Music)" },
+              created !== "music" && { icon: Store,    text: "List in the AuthorLoft Bookstore (STANDARD+ feature)" },
+              { icon: User, text: "Connect Stripe to sell directly" },
             ].filter(Boolean).map((item) => {
               const { icon: Icon, text } = item as { icon: React.ElementType; text: string };
               return (

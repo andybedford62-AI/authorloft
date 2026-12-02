@@ -168,7 +168,61 @@ Since B, the super admin menu shows on its own (Platform mode), so this is about
 
 `docs/CHANGELOG.md`, `docs/FEATURE_BACKLOG.md` (move E to Shipped), work log. No Help Centre or `/features` changes (super admin only).
 
+## G. Hide Getting Started once the author is set up (planned Dec 2 2026, not built)
+
+### What exists today
+
+- `/admin/getting-started` lists 13 items in 8 sections. Five sections are marked optional on the page (custom domain, media kit, search engines, accent colour, Stripe for direct sales).
+- The dashboard has its own, separate checklist (`checklistSteps` in `admin/dashboard/page.tsx`): 3 required steps, 3 optional, with a dismissible "Next steps" card (`Author.hideNextStepsChecklist`).
+- Both pick the content step from `Author.creatorType`, not from the menu's content types (A).
+
+### Why "complete" can't mean every item
+
+Live data, Dec 2 2026 (25 active authors): 1 has connected Stripe, and custom domain needs Standard+. If the rule were "all 13 items done", the link would almost never leave the menu.
+
+### Rule: "set up" = the essentials
+
+All of these are true:
+
+1. Email verified
+2. Bio written (bio or short bio)
+3. Profile photo or logo
+4. Contact email
+5. At least one book, course or music list (drafts count)
+
+Live data: 12 of 25 active authors meet all five today. (Without the contact email: 13.) Stripe, custom domain, media kit, search engines and accent colour stay on the page as optional.
+
+The rule is worked out on each page load, so if something becomes undone (for example the author deletes their only book), the link comes back.
+
+### Where the page goes when hidden
+
+- Leaves the pinned items (Dashboard, Analytics, Messages stay).
+- Still opens by URL and in Cmd/Ctrl+K ("Not in your menu").
+- The dashboard's "Next steps" card already links to it.
+- On the page itself, when set up: a short line at the top — "You're set up. This page has left your menu; find it again with search (Ctrl+K)."
+
+### Code
+
+- New pure `src/lib/setup-status.ts`: `isAuthorSetUp({ emailVerified, bio, shortBio, profileImageUrl, logoUrl, contactEmail, contentCount })`, with the five essentials as a named list so the page and the menu use the same rule.
+- `admin/getting-started/page.tsx`: mark the five essentials and show the "You're set up" line; the rest unchanged.
+- `src/app/(admin)/layout.tsx`: add the five fields to the author select it already runs; content counts are already loaded for A (also load them for a super admin's own account). Pass `setUp` to the sidebar.
+- `buildAdminNav`: new option `hideGettingStarted` → that item's `inMenu = false` (so search still lists it).
+- Super admin: the rule applies to your own account too; while impersonating, the author's state.
+
+### Optional, same change (small)
+
+Make the Getting Started page's "Your first …" section follow the menu's content types (A) instead of `creatorType`, so an author who ticked Music sees "Add your first music list" there too. The dashboard checklist would stay on `creatorType` unless we decide otherwise.
+
+### Tests
+
+- `isAuthorSetUp`: each essential missing → false; all five → true; whitespace-only bio/contact email → false.
+- `buildAdminNav({ hideGettingStarted: true })`: Getting Started not in menu, still in the built list.
+
+### Verify on staging
+
+- Your account (set up): no Getting Started in the menu; Ctrl+K finds it; the page shows the "You're set up" line.
+- Impersonate an author missing a bio: Getting Started is in the menu.
+
 ## Later (not in this plan)
 
 - **F. Page merges:** Appearance + Branding into "Design"; Search Engines + SEO Audit into "SEO".
-- Hide Getting Started once its checklist is complete.

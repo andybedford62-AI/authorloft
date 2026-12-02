@@ -6,6 +6,7 @@ import { slugify } from "./utils";
 import { generateCSRFToken, getCsrfSecret } from "./csrf";
 import { sendNewSignupNotificationEmail, sendWelcomeEmail } from "./mailer";
 import { capturePostHog } from "./posthog";
+import { googleTermsAcceptedFromCookie } from "./google-terms-server";
 import bcrypt from "bcryptjs";
 import { checkLoginRateLimit } from "./login-rate-limit";
 
@@ -133,17 +134,21 @@ export const authOptions: NextAuthOptions = {
 
       try {
         const email = user.email!.toLowerCase();
+        // Ticked the Terms box on the register page before "Sign up with Google".
+        const termsTicked = await googleTermsAcceptedFromCookie();
         const existing = await prisma.author.findUnique({
           where: { email },
-          select: { id: true, emailVerified: true },
+          select: { id: true, emailVerified: true, termsAcceptedAt: true },
         });
 
         if (existing) {
-          // Existing account — mark email verified if not already
+          // Existing account — mark email verified if not already, and record
+          // Terms acceptance if they ticked the box and hadn't accepted yet.
           await prisma.author.update({
             where: { id: existing.id },
             data: {
               ...((!existing.emailVerified) && { emailVerified: new Date() }),
+              ...(termsTicked && !existing.termsAcceptedAt && { termsAcceptedAt: new Date() }),
             },
           });
           // Record last login (best-effort, never blocks auth)
@@ -180,11 +185,12 @@ export const authOptions: NextAuthOptions = {
               emailVerified:  new Date(),   // Google has already verified the email
               profileImageUrl: user.image ?? null,
               contactEmail:   email,
+              ...(termsTicked && { termsAcceptedAt: new Date() }),
               ...(freePlan && { planId: freePlan.id }),
             },
           });
 
-          capturePostHog(newAuthor.id, "google_signup_completed", { signup_method: "google", plan_tier: "FREE", slug: finalSlug });
+          capturePostHog(newAuthor.id, "google_signup_completed", { signup_method: "google", plan_tier: "FREE", slug: finalSlug, terms_ticked: termsTicked });
 
           // Send welcome email (fire-and-forget)
           sendWelcomeEmail(email, baseName, finalSlug).catch((err) =>

@@ -13,6 +13,14 @@ line rather than listing every commit.
 
 ---
 
+## December 2, 2026 — Simpler setup for new authors (on staging)
+
+- **Setup window is content first:** What will you create? → first book, course or music list (title only) → About you (optional, "Skip for now") → Your site is live. The 30-character bio is no longer required before the first book, and each step saves when finished, so closing the window loses nothing.
+- **Music inside the setup window:** album or playlist name plus one optional track link, instead of leaving for the full music form.
+- **Terms on Google sign-up:** one Terms box at the top of the register page now covers Google too; "Sign up with Google" stays disabled until it is ticked and the acceptance is recorded on the account, so Google sign-ups skip the separate "One last step" page. `/accept-terms` remains for Google from the login page.
+- **Setup step events in PostHog** (sent server-side, fixed names only): `onboarding_step_viewed`, `onboarding_step_completed`, `onboarding_step_skipped`, `onboarding_closed`, each with `step` and `creator_type`. `google_signup_completed` now carries `terms_ticked`.
+- Dashboard "Finish setting up" list now shows the content step before the bio.
+
 ## December 2, 2026 — Super admin menu regrouped
 
 - **Menu group headings tinted** (beige; pale purple in the Platform menu) so they read apart from the links below.
