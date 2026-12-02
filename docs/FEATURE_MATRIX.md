@@ -129,7 +129,7 @@ Early bird / founding member discount available to FREE users within a configura
 | **Buyer follow-up from Sales** ("Thank & ask for feedback" on each completed book/bundle/course order: pre-filled, editable message + a "Rate …" button per item linking to the book/course review form; sent once per order, "Send again" is explicit; replies go to the author; timing hint, never blocks) | ❌ | ✅ | ✅ |
 | **Site Traffic Analytics** (PostHog: page views, referrers, countries — 7/30/90d; `/admin/analytics`) | ✅ | ✅ | ✅ |
 | **Deep Reading Engagement Analytics** (per-chapter/page read depth & retention, beyond site-traffic pageviews) | ❌ | ❌ | Roadmap |
-| **Book Promo** (per-book one-page promo, PNG/PDF; built Dec 1 2026, preview-only for apbedford via `PRESS_KIT_PREVIEW_AUTHORS`; add a real matrix row and remove from roadmap when opened to all) | ❌ | Roadmap | Roadmap |
+| **Book Promo** (per-book one-page promo, PNG/PDF; built Dec 1 2026, preview-only for apbedford via `PRESS_KIT_PREVIEW_AUTHORS`; own Feature Gate `/admin/press-kit`, default STANDARD, since Dec 2 2026; add a real matrix row and remove from roadmap when opened to all) | ❌ | Roadmap | Roadmap |
 | **Review Monitoring** (aggregate Amazon/Goodreads scores) | ❌ | ❌ | Roadmap |
 
 ---

@@ -98,7 +98,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: "/admin/feedback",   label: "Reader Feedback",   icon: Star      },
       { href: "/admin/newsletter", label: "Newsletter",          icon: Mail     },
       { href: "/admin/media-kit",  label: "Media Kit",         icon: Megaphone },
-      { href: "/admin/press-kit",  label: "Book Promo",        icon: Newspaper, gateKey: "/admin/media-kit", pressKitOnly: true },
+      { href: "/admin/press-kit",  label: "Book Promo",        icon: Newspaper, pressKitOnly: true },
     ],
   },
   {

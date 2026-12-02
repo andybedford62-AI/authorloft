@@ -4,7 +4,8 @@ import { Newspaper, Download } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { getAdminAuthorId } from "@/lib/admin-auth";
 import { paletteKey } from "@/lib/press-kit-palettes";
-import { isPressKitPreview } from "@/lib/press-kit-access";
+import { checkFeatureAccess } from "@/lib/feature-gates-server";
+import { BOOK_PROMO_GATE, bookPromoLockedMessage, isPressKitPreview } from "@/lib/press-kit-access";
 import { bookPageIsbn, buildPressKit, exportBlockers, parseHighlights } from "@/lib/press-kit-data";
 import { loadPressKit } from "@/lib/press-kit-load";
 import { PressKitFlyerPanel } from "@/components/admin/press-kit-flyer-panel";
@@ -21,10 +22,11 @@ export default async function AdminPressKitPage({
 
   const author = await prisma.author.findUnique({
     where:  { id: authorId },
-    select: { slug: true, plan: { select: { mediaKitEnabled: true } } },
+    select: { slug: true, plan: { select: { tier: true, mediaKitEnabled: true } } },
   });
   if (!author) redirect("/login");
   if (!isPressKitPreview(author.slug)) notFound();
+  const access = await checkFeatureAccess(BOOK_PROMO_GATE, author.plan?.tier);
 
   const heading = (
     <div className="flex items-center gap-3">
@@ -36,11 +38,11 @@ export default async function AdminPressKitPage({
     </div>
   );
 
-  if (!author.plan?.mediaKitEnabled) {
+  if (!access.allowed) {
     return (
       <div className="space-y-6">
         {heading}
-        <p className="text-sm text-gray-600">Book Promo requires a Standard plan or higher.</p>
+        <p className="text-sm text-gray-600">{bookPromoLockedMessage(access.required)}</p>
       </div>
     );
   }
@@ -61,12 +63,15 @@ export default async function AdminPressKitPage({
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         {heading}
-        <a
-          href="/api/admin/media-kit/pdf"
-          className="flex items-center gap-1.5 px-3 py-1.5 text-sm text-blue-600 border border-blue-200 rounded-lg hover:bg-blue-50 transition-colors"
-        >
-          Open Media Kit PDF <Download className="h-3.5 w-3.5" />
-        </a>
+        {/* Media Kit has its own gate, so only link to its PDF when the plan includes it. */}
+        {author.plan?.mediaKitEnabled && (
+          <a
+            href="/api/admin/media-kit/pdf"
+            className="flex items-center gap-1.5 px-3 py-1.5 text-sm text-blue-600 border border-blue-200 rounded-lg hover:bg-blue-50 transition-colors"
+          >
+            Open Media Kit PDF <Download className="h-3.5 w-3.5" />
+          </a>
+        )}
       </div>
 
       {!kit || !book || !selectedId ? (

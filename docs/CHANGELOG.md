@@ -13,6 +13,12 @@ line rather than listing every commit.
 
 ---
 
+## December 2, 2026 — Book Promo gets its own Feature Gate; security updates
+
+- Book Promo now has its own row in Super Admin → Feature Gates (default Standard), separate from Media Kit. Sidebar, page and all three API routes read it server-side (`checkFeatureAccess` in `src/lib/feature-gates-server.ts`); the locked message names the required tier. The preview list (`PRESS_KIT_PREVIEW_AUTHORS`) still applies on top.
+- The "Open Media Kit PDF" button on Book Promo only shows when the plan includes Media Kit.
+- Next.js 16.2.0 → 16.4.6 (critical advisories fixed) and `npm audit fix` (64 → 15 advisories). In prod Dec 2.
+
 ## December 1, 2026 — Press Kit (New), Phase 2: flyer export, preview only (dev/staging)
 
 - One-page 4:5 flyer (2400×3000) with on-page preview and PNG / PDF download.

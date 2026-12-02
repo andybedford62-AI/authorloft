@@ -35,6 +35,7 @@ export const DEFAULT_GATES: Record<string, string> = {
   "/admin/promote":      "STANDARD",
   "/admin/settings":     "FREE",
   "/admin/media-kit":    "STANDARD",
+  "/admin/press-kit":    "STANDARD",  // Book Promo (own gate, separate from Media Kit)
 };
 
 // Features that map to a Plan model field.
@@ -71,7 +72,13 @@ export const FEATURE_PLAN_MAP: Record<
   "/admin/seo-audit":    null,
   "/admin/promote":      null,
   "/admin/settings":     null,
+  "/admin/press-kit":    null,
 };
+
+/** Display name for a required tier, e.g. "STANDARD" -> "Standard". */
+export function tierLabel(tier: string): string {
+  return tier.charAt(0) + tier.slice(1).toLowerCase();
+}
 
 /**
  * Returns true when a user on `planTier` can access `featureKey`.
