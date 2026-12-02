@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
 import { analytics } from "@heycatch/sdk";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ExternalLink,
   ChevronDown,
@@ -14,17 +14,21 @@ import {
   Moon,
   Lock,
   Star,
+  Plus,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { canAccessFeature, DEFAULT_GATES } from "@/lib/feature-gates";
 import { CommandPalette } from "@/components/admin/command-palette";
 import {
-  ADMIN_PINNED_ITEMS,
-  NAV_GROUPS,
   SUPER_ADMIN_PINNED_ITEMS,
   SUPER_ADMIN_GROUPS,
+  CONTENT_TYPES_SETTINGS_HREF,
+  buildAdminNav,
+  isPlatformPath,
   type NavGroup,
+  type BuiltNavGroup,
+  type BuiltNavItem,
 } from "@/lib/admin-nav-groups";
+import { CONTENT_TYPES, addTypesLabel, type ContentType } from "@/lib/admin-content-types";
 
 // ── Types ───────────────────────────────────────────────────────────────────
 
@@ -36,6 +40,7 @@ interface SidebarProps {
   planTier?:     string;
   featureGates?: Record<string, string>;
   adminTheme?:   "dark" | "light";
+  contentTypes?: ContentType[];
 }
 
 // ── Theme token helper ───────────────────────────────────────────────────────
@@ -75,6 +80,8 @@ function tokens(theme: "dark" | "light") {
       : "text-[#6b5f53] hover:text-[#3d3328] hover:bg-[#e8e0d4]",
     bottomBorder: dark ? "border-gray-800" : "border-[#ddd6c8]",
     badge:        dark ? "bg-gray-700 text-gray-300" : "bg-[#ddd6c8] text-[#6b5f53]",
+    switchWrap:   dark ? "border-gray-800 bg-gray-800/40" : "border-[#ddd6c8] bg-white/50",
+    switchIdle:   dark ? "text-gray-400 hover:text-white" : "text-[#6b5f53] hover:text-[#3d3328]",
   };
 }
 
@@ -113,20 +120,53 @@ function LockedNavItem({
   );
 }
 
+// ── One menu link (open or locked) ───────────────────────────────────────────
+
+function NavLinkItem({
+  item, pathname, badge, t,
+}: {
+  item:     BuiltNavItem;
+  pathname: string;
+  badge?:   number | null;
+  t:        ReturnType<typeof tokens>;
+}) {
+  const { href, label, icon: Icon, exact } = item;
+  if (item.locked) {
+    return <LockedNavItem label={label} icon={Icon} requiredTier={item.requiredTier} t={t} />;
+  }
+  const active = exact ? pathname === href : pathname === href || pathname.startsWith(href + "/");
+  return (
+    <Link
+      href={href}
+      className={cn(
+        "flex items-center gap-3 px-3 py-2 rounded-md text-sm transition-colors",
+        active ? t.navActive : t.navItem
+      )}
+    >
+      <Icon className="h-4 w-4 flex-shrink-0" />
+      {label}
+      {badge ? (
+        <span className="ml-auto inline-flex items-center justify-center min-w-[20px] h-5 px-1 rounded-full text-xs font-bold bg-blue-500 text-white">
+          {badge}
+        </span>
+      ) : null}
+    </Link>
+  );
+}
+
 // ── Collapsible group ────────────────────────────────────────────────────────
 
 function NavGroupSection({
-  group, pathname, unreadMessages, isSuperAdmin, planTier, featureGates, t,
+  group, pathname, t, footer,
 }: {
-  group: NavGroup;
+  group:    BuiltNavGroup;
   pathname: string;
-  unreadMessages: number;
-  isSuperAdmin: boolean;
-  planTier: string;
-  featureGates: Record<string, string>;
-  t: ReturnType<typeof tokens>;
+  t:        ReturnType<typeof tokens>;
+  footer?:  React.ReactNode;
 }) {
-  const storageKey = `admin-nav-${group.key}`;
+  // v2: the Dec 2026 regroup changed which groups open by default, so old
+  // saved open/closed states don't carry over.
+  const storageKey = `admin-nav-v2-${group.key}`;
   const [open, setOpen] = useState(() => {
     if (typeof window === "undefined") return group.defaultOpen;
     const saved = localStorage.getItem(storageKey);
@@ -140,8 +180,11 @@ function NavGroupSection({
     localStorage.setItem(storageKey, String(next));
   };
 
+  // Only items for content the author creates (DISABLED ones are already gone)
+  const visibleItems = group.items.filter((it) => it.inMenu);
+
   // Auto-open the group if a child is active
-  const hasActive = group.items.some((it) => pathname.startsWith(it.href));
+  const hasActive = visibleItems.some((it) => pathname === it.href || pathname.startsWith(it.href + "/"));
   useEffect(() => {
     if (hasActive) {
       setOpen(true);
@@ -149,13 +192,7 @@ function NavGroupSection({
     }
   }, [hasActive, storageKey]);
 
-  // Hide items marked DISABLED; show everything else (locked or unlocked)
-  const visibleItems = group.items.filter((it) => {
-    const key      = it.gateKey ?? it.href;
-    const required = featureGates[key] ?? DEFAULT_GATES[key] ?? "FREE";
-    return required !== "DISABLED";
-  });
-  if (visibleItems.length === 0) return null;
+  if (visibleItems.length === 0 && !footer) return null;
 
   return (
     <div>
@@ -174,45 +211,30 @@ function NavGroupSection({
 
       {open && (
         <div className="mt-0.5 space-y-0.5">
-          {visibleItems.map(({ href, label, icon: Icon, gateKey = href }) => {
-            const accessible = isSuperAdmin || canAccessFeature(gateKey, planTier, featureGates);
-            const requiredTier = featureGates[gateKey] ?? DEFAULT_GATES[gateKey] ?? "FREE";
-
-            if (!accessible) {
-              return (
-                <LockedNavItem
-                  key={href}
-                  label={label}
-                  icon={Icon}
-                  requiredTier={requiredTier}
-                  t={t}
-                />
-              );
-            }
-
-            const active = pathname === href || pathname.startsWith(href + "/");
-            const badge  = href === "/admin/messages" && unreadMessages > 0 ? unreadMessages : null;
-            return (
-              <Link
-                key={href}
-                href={href}
-                className={cn(
-                  "flex items-center gap-3 px-3 py-2 rounded-md text-sm transition-colors",
-                  active ? t.navActive : t.navItem
-                )}
-              >
-                <Icon className="h-4 w-4 flex-shrink-0" />
-                {label}
-                {badge && (
-                  <span className="ml-auto inline-flex items-center justify-center min-w-[20px] h-5 px-1 rounded-full text-xs font-bold bg-blue-500 text-white">
-                    {badge}
-                  </span>
-                )}
-              </Link>
-            );
-          })}
+          {visibleItems.map((item) => (
+            <NavLinkItem key={item.href} item={item} pathname={pathname} t={t} />
+          ))}
+          {footer}
         </div>
       )}
+    </div>
+  );
+}
+
+// ── "My site / Platform" switch (super admins) ───────────────────────────────
+
+function ModeSwitch({ platform, t }: { platform: boolean; t: ReturnType<typeof tokens> }) {
+  const base = "flex-1 text-center px-2 py-1.5 rounded text-xs font-semibold transition-colors";
+  return (
+    <div className={cn("flex gap-1 p-1 rounded-md border", t.switchWrap)} role="tablist" aria-label="Menu">
+      <Link href="/admin/dashboard" role="tab" aria-selected={!platform}
+        className={cn(base, !platform ? t.navActive : t.switchIdle)}>
+        My site
+      </Link>
+      <Link href="/super-admin" role="tab" aria-selected={platform}
+        className={cn(base, "flex items-center justify-center gap-1", platform ? t.superActive : t.switchIdle)}>
+        <Shield className="h-3 w-3" /> Platform
+      </Link>
     </div>
   );
 }
@@ -288,6 +310,8 @@ function SuperNavGroupSection({
   );
 }
 
+const ALL_CONTENT_TYPES: ContentType[] = [...CONTENT_TYPES];
+
 // ── Main sidebar ─────────────────────────────────────────────────────────────
 
 export function AdminSidebar({
@@ -298,8 +322,14 @@ export function AdminSidebar({
   planTier = "FREE",
   featureGates = {},
   adminTheme = "light",
+  contentTypes = ALL_CONTENT_TYPES,
 }: SidebarProps) {
   const pathname = usePathname();
+  const platformMode = isSuperAdmin && isPlatformPath(pathname);
+  const nav = useMemo(
+    () => buildAdminNav({ contentTypes, planTier, featureGates, isSuperAdmin }),
+    [contentTypes, planTier, featureGates, isSuperAdmin],
+  );
   const [unreadMessages, setUnreadMessages] = useState(0);
   const t = tokens(adminTheme);
 
@@ -362,81 +392,88 @@ export function AdminSidebar({
           planTier={planTier}
           featureGates={featureGates}
           adminTheme={adminTheme}
+          contentTypes={contentTypes}
         />
 
-        {/* Dashboard & Analytics — always visible, pinned, no group */}
-        {ADMIN_PINNED_ITEMS.map(({ href, label, icon: Icon, exact }) => {
-          const active = exact ? pathname === href : pathname.startsWith(href);
-          return (
-            <Link
-              key={href}
-              href={href}
-              className={cn(
-                "flex items-center gap-3 px-3 py-2 rounded-md text-sm transition-colors",
-                active ? t.navActive : t.navItem
-              )}
-            >
-              <Icon className="h-4 w-4 flex-shrink-0" />
-              {label}
-            </Link>
-          );
-        })}
+        {/* Super admins see one menu at a time; the page decides which. */}
+        {isSuperAdmin && <ModeSwitch platform={platformMode} t={t} />}
 
-        <div className={cn("h-px mx-1", t.divider)} />
+        {platformMode ? (
+          /* Super Admin menu — its own purple-tinted zone (persistent
+             background + border, not just active-state color). */
+          <div className={cn("rounded-lg p-2 space-y-1", t.superSectionBg)}>
+            <p className={cn("flex items-center gap-1.5 px-1 pt-0.5 pb-1 text-[10px] font-bold uppercase tracking-widest", t.superHeader)}>
+              <Shield className="h-3 w-3 flex-shrink-0" />
+              Super Admin
+            </p>
 
-        {/* Collapsible groups */}
-        {NAV_GROUPS.map((group) => (
-          <NavGroupSection
-            key={group.key}
-            group={group}
-            pathname={pathname}
-            unreadMessages={unreadMessages}
-            isSuperAdmin={isSuperAdmin}
-            planTier={planTier}
-            featureGates={featureGates}
-            t={t}
-          />
-        ))}
+            {/* Platform Dashboard — pinned, exact-match active */}
+            {SUPER_ADMIN_PINNED_ITEMS.map(({ href, label, icon: Icon, exact }) => {
+              const active = exact ? pathname === href : pathname.startsWith(href);
+              return (
+                <Link
+                  key={href}
+                  href={href}
+                  className={cn(
+                    "flex items-center gap-3 px-3 py-2 rounded-md text-sm transition-colors",
+                    active ? t.superActive : t.superItem
+                  )}
+                >
+                  <Icon className="h-4 w-4 flex-shrink-0" />
+                  {label}
+                </Link>
+              );
+            })}
 
-        {/* Super Admin section — visually walled off in its own purple-tinted
-            zone (persistent background + border, not just active-state color)
-            so it reads as a distinct area even when nothing in it is active. */}
-        {isSuperAdmin && (
+            {SUPER_ADMIN_GROUPS.map((group) => (
+              <SuperNavGroupSection
+                key={group.key}
+                group={group}
+                pathname={pathname}
+                t={t}
+              />
+            ))}
+          </div>
+        ) : (
           <>
+            {/* Pinned — always visible, no group */}
+            {nav.pinned.map((item) => (
+              <NavLinkItem
+                key={item.href}
+                item={item}
+                pathname={pathname}
+                badge={item.href === "/admin/messages" && unreadMessages > 0 ? unreadMessages : null}
+                t={t}
+              />
+            ))}
+
             <div className={cn("h-px mx-1", t.divider)} />
-            <div className={cn("rounded-lg p-2 space-y-1", t.superSectionBg)}>
-              <p className={cn("flex items-center gap-1.5 px-1 pt-0.5 pb-1 text-[10px] font-bold uppercase tracking-widest", t.superHeader)}>
-                <Shield className="h-3 w-3 flex-shrink-0" />
-                Super Admin
-              </p>
 
-              {/* Platform Dashboard — pinned, exact-match active */}
-              {SUPER_ADMIN_PINNED_ITEMS.map(({ href, label, icon: Icon, exact }) => {
-                const active = exact ? pathname === href : pathname.startsWith(href);
-                return (
+            {/* Collapsible groups */}
+            {nav.groups.map((group) => (
+              <NavGroupSection
+                key={group.key}
+                group={group}
+                pathname={pathname}
+                t={t}
+                footer={group.key === "content" && nav.missingTypes.length > 0 ? (
                   <Link
-                    key={href}
-                    href={href}
-                    className={cn(
-                      "flex items-center gap-3 px-3 py-2 rounded-md text-sm transition-colors",
-                      active ? t.superActive : t.superItem
-                    )}
+                    href={CONTENT_TYPES_SETTINGS_HREF}
+                    className={cn("flex items-center gap-3 px-3 py-2 rounded-md text-xs transition-colors", t.navItem)}
                   >
-                    <Icon className="h-4 w-4 flex-shrink-0" />
-                    {label}
+                    <Plus className="h-4 w-4 flex-shrink-0" />
+                    Add {addTypesLabel(nav.missingTypes)}
                   </Link>
-                );
-              })}
+                ) : undefined}
+              />
+            ))}
 
-              {SUPER_ADMIN_GROUPS.map((group) => (
-                <SuperNavGroupSection
-                  key={group.key}
-                  group={group}
-                  pathname={pathname}
-                  t={t}
-                />
-              ))}
-            </div>
+            <div className={cn("h-px mx-1", t.divider)} />
+
+            {/* Always shown */}
+            {nav.bottom.map((item) => (
+              <NavLinkItem key={item.href} item={item} pathname={pathname} t={t} />
+            ))}
           </>
         )}
 

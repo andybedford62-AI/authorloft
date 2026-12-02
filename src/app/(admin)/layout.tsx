@@ -9,6 +9,8 @@ import { RenewalReminderBanner } from "@/components/admin/renewal-reminder-banne
 import { TrialReminderBanner }   from "@/components/admin/trial-reminder-banner";
 import { AnnouncementBanner }    from "@/components/admin/announcement-banner";
 import { getAnnouncementForAuthor } from "@/lib/announcements-server";
+import { getAdminContentCounts } from "@/lib/admin-content-types-server";
+import { CONTENT_TYPES, resolveAdminContentTypes, type ContentType } from "@/lib/admin-content-types";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/db";
@@ -47,6 +49,8 @@ export default async function AdminLayout({
         plan:             { select: { tier: true } },
         trialEndsAt:      true,
         trialPlan:        { select: { name: true } },
+        creatorType:      true,
+        adminContentTypes: true,
       },
     }),
     prisma.planFeatureConfig.findUnique({ where: { id: "singleton" } }),
@@ -73,6 +77,15 @@ export default async function AdminLayout({
   // A trial switches Author.plan to the trial plan, so planTier is what they can use now.
   const announcement = await getAnnouncementForAuthor(effectiveAuthorId, planTier);
   const featureGates = (featureConfig?.gates as Record<string, string>) ?? {};
+  // Menu shows only the content types this author creates. A super admin on
+  // their own account sees all; while impersonating, they see the author's menu.
+  const contentTypes: ContentType[] = isSuperAdmin && !impersonatedId
+    ? [...CONTENT_TYPES]
+    : resolveAdminContentTypes({
+        creatorType: authorRecord.creatorType,
+        chosen:      authorRecord.adminContentTypes,
+        counts:      await getAdminContentCounts(effectiveAuthorId),
+      });
   const adminTheme   = (authorRecord.adminTheme === "dark" ? "dark" : "light") as "dark" | "light";
 
   const bg = {
@@ -121,6 +134,7 @@ export default async function AdminLayout({
           planTier={planTier}
           featureGates={featureGates}
           adminTheme={adminTheme}
+          contentTypes={contentTypes}
           bg={{ header: bg.header, headerBorder: bg.headerBorder }}
         >
           {children}

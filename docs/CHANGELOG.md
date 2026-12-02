@@ -13,6 +13,13 @@ line rather than listing every commit.
 
 ---
 
+## December 2, 2026 — Simpler admin menu (dev/staging)
+
+- **Admin menu shows only what an author creates.** Books, Courses and Music items appear when the author signed up for that type, has any content of it (drafts included), or ticked it in the new **Settings → Account → What do you create?** (new `Author.adminContentTypes`, migration `20261202_author_admin_content_types`). A type with content can't be unticked. "+ Add …" link under Content. Hidden pages still open by URL and are listed in Cmd/Ctrl+K as "Not in your menu". Super admins see everything on their own account and the author's menu while impersonating.
+- **Regrouped author menu:** pinned Dashboard / Getting Started / Analytics / Messages; Content; Website (now incl. Reader Privacy); Marketing (all promotion tools, incl. Discount Codes); Sales (Orders, Invoices & Tax); always-shown AI Assistant / SEO Audit / Settings / Help & Support. ARCs gets a menu item; Book Promo its own icon. No URLs changed. Locked items move to the end of each group.
+- **"My site / Platform" switch for super admins:** one menu at a time, chosen by the page (`/super-admin/*`, `/admin/genres`, `/admin/course-categories` = Platform).
+- Sidebar and Cmd/Ctrl+K build from one function (`buildAdminNav`). Help Centre articles ha21, ha30, ha31 updated to the new menu paths. Plan: `docs/ADMIN_MENU_SIMPLIFICATION_PLAN.md`.
+
 ## December 2, 2026 — Book Promo opened to all paid authors; own Feature Gate; security updates
 
 - Book Promo page moved to `/admin/book-promo` (old `/admin/press-kit` redirects, query string kept); its Feature Gate key is now `/admin/book-promo`. API routes stay at `/api/admin/press-kit/*`.

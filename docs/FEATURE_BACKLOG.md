@@ -237,6 +237,14 @@ Manual (non-metric) status flag shipped Aug 9, 2026 — `Author.isFoundingMember
 
 ---
 
+## Admin menu
+
+- [x] **Admin menu simplification (A–D)** — *built Dec 2, 2026, on staging; move to Shipped after prod* — show only the content types an author creates (new `Author.adminContentTypes` + "What do you create?" in Settings), "My site / Platform" switch for super admins, regrouped author menu (Content / Website / Marketing / Sales + bottom row), locked items last. Plan: `docs/ADMIN_MENU_SIMPLIFICATION_PLAN.md`. *(medium, one schema change)*
+- [ ] **Super admin menu regroup (E)** — Authors / Plans & Billing / Site Content / Audience & Social / Platform; Social Promote's 5 pages become one tabbed page. *(small–medium)*
+- [ ] **Admin page merges (F)** — Appearance + Branding into "Design"; Search Engines + SEO Audit into "SEO". *(medium)*
+
+---
+
 ## Auth / Account
 
 - [ ] **"Remember me" / login persistence** — corrected Aug 9, 2026: actual session is `maxAge: 8h` in `src/lib/auth.ts`, refreshed on activity — not the ~30-day cookie this item originally described. Feature (a "Remember me" checkbox to opt into a longer persistent session) is still genuinely unbuilt; only the rationale text was wrong. *(small–medium, touches NextAuth session/cookie config)*

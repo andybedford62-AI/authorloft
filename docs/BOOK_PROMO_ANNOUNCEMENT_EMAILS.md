@@ -28,7 +28,7 @@ Each promo includes:
 
 Most of it is filled in from your book page and profile, and you can edit any field before you download. Choose one of six colour palettes, add your own background image if you want one, and download the promo as a PNG or PDF (portrait 4:5).
 
-To try it, go to **Admin → Audience → Book Promo** and choose a book. The book needs to be published and have a cover.
+To try it, go to **Admin → Marketing → Book Promo** and choose a book. The book needs to be published and have a cover.
 
 [Make a Book Promo](https://www.authorloft.com/admin/book-promo)
 
@@ -49,7 +49,7 @@ We have added Book Promo to AuthorLoft. It turns one of your published books int
 
 Each promo includes your cover, title, tagline, a short synopsis, highlights, your bio and social links, the stores where the book is sold, and a QR code that opens the book's page. Most of it is filled in from your book page. You choose a colour palette and download it as a PNG or PDF.
 
-Book Promo is part of the Standard plan ($9.99 a month or $99.99 a year) and Premium. You can see it now in **Admin → Audience → Book Promo**, and it opens as soon as you upgrade.
+Book Promo is part of the Standard plan ($9.99 a month or $99.99 a year) and Premium. You can see it now in **Admin → Marketing → Book Promo**, and it opens as soon as you upgrade.
 
 [See the plans](https://www.authorloft.com/pricing)
 

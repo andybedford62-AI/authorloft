@@ -6,6 +6,7 @@ import { Menu, Zap } from "lucide-react";
 import Link from "next/link";
 import { AdminSidebar } from "@/components/admin/sidebar";
 import { LogoutButton } from "@/components/admin/logout-button";
+import type { ContentType } from "@/lib/admin-content-types";
 
 interface AdminShellProps {
   authorName:    string;
@@ -15,6 +16,8 @@ interface AdminShellProps {
   planTier?:     string;
   featureGates?: Record<string, string>;
   adminTheme:    "dark" | "light";
+  /** Content types the author menu shows; omitted = all (super admin's own view). */
+  contentTypes?: ContentType[];
   bg: { header: string; headerBorder: string };
   headerBadge?:  React.ReactNode;
   children:      React.ReactNode;
@@ -28,6 +31,7 @@ export function AdminShell({
   planTier,
   featureGates,
   adminTheme,
+  contentTypes,
   bg,
   headerBadge,
   children,
@@ -68,6 +72,7 @@ export function AdminShell({
           planTier={planTier}
           featureGates={featureGates}
           adminTheme={adminTheme}
+          contentTypes={contentTypes}
         />
       </div>
 

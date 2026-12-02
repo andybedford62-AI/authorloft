@@ -4,15 +4,15 @@ import { useState, useEffect, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { Search, X, Lock, CornerDownLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { canAccessFeature, DEFAULT_GATES } from "@/lib/feature-gates";
+import { canAccessFeature } from "@/lib/feature-gates";
 import {
-  ADMIN_PINNED_ITEMS,
-  NAV_GROUPS,
   SUPER_ADMIN_PINNED_ITEMS,
   SUPER_ADMIN_GROUPS,
+  buildAdminNav,
   type NavItem,
   type NavGroup,
 } from "@/lib/admin-nav-groups";
+import type { ContentType } from "@/lib/admin-content-types";
 import { ADMIN_SEARCH_EXTRAS } from "@/lib/admin-search-extras";
 
 interface SearchResult extends NavItem {
@@ -34,9 +34,10 @@ interface CommandPaletteProps {
   planTier:     string;
   featureGates: Record<string, string>;
   adminTheme:   "dark" | "light";
+  contentTypes: ContentType[];
 }
 
-export function CommandPalette({ isSuperAdmin, planTier, featureGates, adminTheme }: CommandPaletteProps) {
+export function CommandPalette({ isSuperAdmin, planTier, featureGates, adminTheme, contentTypes }: CommandPaletteProps) {
   const router = useRouter();
   const dark = adminTheme === "dark";
 
@@ -69,15 +70,18 @@ export function CommandPalette({ isSuperAdmin, planTier, featureGates, adminThem
   }, [open]);
 
   const allItems: SearchResult[] = useMemo(() => {
-    const adminItems = flatten(NAV_GROUPS, ADMIN_PINNED_ITEMS, "Admin", "admin")
-      .filter(it => {
-        const key = it.gateKey ?? it.href;
-        return (featureGates[key] ?? DEFAULT_GATES[key] ?? "FREE") !== "DISABLED";
-      })
-      .map(it => ({
-        ...it,
-        locked: !isSuperAdmin && !canAccessFeature(it.gateKey ?? it.href, planTier, featureGates),
-      }));
+    // Same list as the sidebar (DISABLED removed, locked last). Pages for
+    // content the author doesn't create stay searchable, marked as such.
+    const nav = buildAdminNav({ contentTypes, planTier, featureGates, isSuperAdmin });
+    const adminItems: SearchResult[] = [
+      ...nav.pinned.map((it) => ({ ...it, groupLabel: "Admin" })),
+      ...nav.groups.flatMap((g) => g.items.map((it) => ({ ...it, groupLabel: g.label }))),
+      ...nav.bottom.map((it) => ({ ...it, groupLabel: "Admin" })),
+    ].map(({ inMenu, requiredTier: _tier, ...it }) => ({
+      ...it,
+      section:     "admin" as const,
+      description: inMenu ? undefined : "Not in your menu",
+    }));
 
     const superItems = isSuperAdmin
       ? flatten(SUPER_ADMIN_GROUPS, SUPER_ADMIN_PINNED_ITEMS, "Super Admin", "super-admin")
@@ -102,7 +106,7 @@ export function CommandPalette({ isSuperAdmin, planTier, featureGates, adminThem
       });
 
     return [...adminItems, ...superItems, ...extraItems];
-  }, [isSuperAdmin, planTier, featureGates]);
+  }, [isSuperAdmin, planTier, featureGates, contentTypes]);
 
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();

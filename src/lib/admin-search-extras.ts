@@ -1,4 +1,5 @@
 import {
+  LayoutGrid,
   User,
   CreditCard,
   Bot,
@@ -46,6 +47,7 @@ export interface SearchExtraItem {
 export const ADMIN_SEARCH_EXTRAS: SearchExtraItem[] = [
   // ── Settings tabs ──────────────────────────────────────────────────────
   { href: "/admin/settings?tab=account",       label: "Account & Password",  parentLabel: "Settings", icon: User,       section: "admin" },
+  { href: "/admin/settings?tab=account#content-types", label: "What do you create? (Books, Courses, Music)", parentLabel: "Settings", icon: LayoutGrid, section: "admin" },
   { href: "/admin/settings?tab=billing",       label: "Billing",             parentLabel: "Settings", icon: CreditCard, section: "admin" },
   { href: "/admin/settings?tab=shipping",      label: "Print Shipping",      parentLabel: "Settings", icon: Package,    section: "admin" },
   { href: "/admin/settings?tab=integrations",  label: "AI Assistant Key",   parentLabel: "Settings", icon: Bot,        section: "admin" },
