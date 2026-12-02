@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/lib/use-toast";
+import { promoPalette } from "@/components/marketing/standard-start-promo";
 
 // Offer for existing Free authors while the Standard-start promotion is open.
 // One click starts it, after a confirm that spells out the end date and what
@@ -25,6 +26,7 @@ export function StandardStartOptInBanner({
 
   useEffect(() => { setHidden(localStorage.getItem(key) === "1"); }, [key]);
   if (hidden) return null;
+  const p = promoPalette(offerName);
 
   async function start() {
     const ok = window.confirm(
@@ -52,10 +54,10 @@ export function StandardStartOptInBanner({
   return (
     <div
       className="px-6 py-2.5 flex flex-wrap items-center justify-between gap-3 text-sm"
-      style={{ background: "#1e3a8a", color: "#ffffff", borderBottom: "3px solid #e0b44c" }}
+      style={{ background: p.bg, color: p.ink, borderBottom: `3px solid ${p.border}` }}
     >
       <span>
-        🎁 <strong>{offerName}: try Standard free for {days} days.</strong>
+        {p.emoji.lead} <strong>{offerName}: try Standard free for {days} days.</strong>
         {" "}All 23 themes, custom domain, up to 20 books, bundles and more. Then back to Free automatically, nothing deleted, no card.
         {offerEndsAt && <> Start by {offerEndsAt}.</>}
       </span>
@@ -64,7 +66,7 @@ export function StandardStartOptInBanner({
           type="button"
           onClick={() => { localStorage.setItem(key, "1"); setHidden(true); }}
           className="text-xs font-semibold px-3 py-1 rounded-md whitespace-nowrap border transition-opacity hover:opacity-80"
-          style={{ borderColor: "#e0b44c", color: "#ffffff" }}
+          style={{ borderColor: p.border, color: p.ink }}
         >
           Not now
         </button>
@@ -73,7 +75,7 @@ export function StandardStartOptInBanner({
           onClick={start}
           disabled={busy}
           className="text-xs font-semibold px-3 py-1 rounded-md whitespace-nowrap transition-opacity hover:opacity-80 disabled:opacity-50"
-          style={{ background: "#e0b44c", color: "#1e3a8a" }}
+          style={{ background: p.btnBg, color: p.btnInk }}
         >
           {busy ? "Starting…" : `Start my ${days} days`}
         </button>

@@ -3,6 +3,7 @@ import Image from "next/image";
 import { prisma } from "@/lib/db";
 import { getStandardStartOffer } from "@/lib/standard-start-server";
 import { formatOfferDate } from "@/lib/standard-start";
+import { StandardStartPromoCard } from "@/components/marketing/standard-start-promo";
 import { PricingSection } from "@/components/marketing/pricing-section";
 import { MarketingPageHeader } from "@/components/marketing/marketing-page-header";
 import { MarketingNav } from "@/components/marketing/marketing-nav";
@@ -182,6 +183,18 @@ export default async function PricingPage() {
         backgroundImageAlt="A laptop on a wooden desk showing the AuthorLoft plans and prices, beside a calculator and a quill in an inkwell"
       />
 
+      {/* Standard-start offer (e.g. Christmas Special) — first thing under the hero
+          while it runs. The page revalidates hourly. */}
+      {standardStart && (
+        <section className="px-4 pt-10 max-w-5xl mx-auto">
+          <StandardStartPromoCard
+            name={standardStart.name}
+            days={standardStart.days}
+            offerEndsLabel={standardStart.offerEndsAt ? formatOfferDate(standardStart.offerEndsAt) : null}
+          />
+        </section>
+      )}
+
       {/* Cost Savings Calculator callout — first thing under the hero */}
       <section className="px-4 pt-10 max-w-5xl mx-auto">
         <Link
@@ -214,21 +227,6 @@ export default async function PricingPage() {
 
       {/* Pricing cards — live from DB */}
       <section id="plans" className="px-4 pt-6 pb-20 max-w-5xl mx-auto scroll-mt-24">
-        {/* Standard-start promotion (e.g. Christmas Special). The page revalidates
-            hourly, so this appears/disappears within an hour of the offer window. */}
-        {standardStart && (
-          <div className="max-w-2xl mx-auto mb-6 rounded-2xl border border-vault-gold/60 bg-vault-surf-2 px-6 py-5 shadow-xl shadow-vault-bg/25">
-            <p className="text-[11px] font-bold uppercase tracking-widest text-vault-gold mb-1">🎁 {standardStart.name}</p>
-            <p className="text-base sm:text-lg font-bold text-vault-ink leading-snug">
-              New accounts start with {standardStart.days} days of Standard, free.
-            </p>
-            <p className="text-sm text-vault-mute mt-1">
-              After {standardStart.days} days your account moves to the Free plan automatically. No card, nothing to cancel, nothing deleted.
-              Keep Standard any time for $9.99/month.
-              {standardStart.offerEndsAt && <> For accounts created by {formatOfferDate(standardStart.offerEndsAt)}.</>}
-            </p>
-          </div>
-        )}
         {foundingOffer && (
           <div className="max-w-2xl mx-auto mb-10 flex items-center gap-5 rounded-2xl border border-vault-gold/60 bg-vault-surf-2 px-6 py-5 shadow-xl shadow-vault-bg/25">
             <div className="flex-shrink-0 flex flex-col items-center justify-center w-[72px] h-[72px] rounded-full bg-gradient-to-br from-vault-gold-light to-vault-gold text-vault-bg shadow-md">

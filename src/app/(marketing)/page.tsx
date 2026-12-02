@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import { getStandardStartOffer } from "@/lib/standard-start-server";
+import { formatOfferDate } from "@/lib/standard-start";
+import { StandardStartPromoCard } from "@/components/marketing/standard-start-promo";
 import { getOgImage } from "@/lib/seo-config";
 import Link from "next/link";
 import Image from "next/image";
@@ -192,7 +195,7 @@ const howToLd = {
 // ── Page ─────────────────────────────────────────────────────────────────────
 
 export default async function HomePage() {
-  const [plans, testimonials, showcaseAuthors, launchedAuthorCount, faqData, heroSettings, foundingOffer, demoSiteUrl] = await Promise.all([
+  const [plans, testimonials, showcaseAuthors, launchedAuthorCount, faqData, heroSettings, foundingOffer, demoSiteUrl, standardStart] = await Promise.all([
     getActivePlans(), getTestimonials(), getShowcaseAuthors(), getLaunchedAuthorCount(), getFaqs(),
     prisma.platformSettings.findUnique({
       where: { id: "singleton" },
@@ -200,6 +203,7 @@ export default async function HomePage() {
     }).catch(() => null),
     getFoundingOfferCopy().catch(() => null),
     getDemoSiteUrl(),
+    getStandardStartOffer().catch(() => null),
   ]);
 
   const faqs = faqData.items;
@@ -230,6 +234,17 @@ export default async function HomePage() {
         subheadline={heroSettings?.heroSubheadline}
         demoUrl={demoSiteUrl}
       />
+
+      {/* ── Standard-start offer (e.g. Christmas Special). Page revalidates every 60 s. ── */}
+      {standardStart && (
+        <div style={{ maxWidth: 960, margin: '0 auto', padding: '32px 20px 8px' }}>
+          <StandardStartPromoCard
+            name={standardStart.name}
+            days={standardStart.days}
+            offerEndsLabel={standardStart.offerEndsAt ? formatOfferDate(standardStart.offerEndsAt) : null}
+          />
+        </div>
+      )}
 
       {/* ── Divider ───────────────────────────────────────────────────── */}
       <hr style={{ border: 'none', borderTop: `1px solid ${VAULT.line}` }} />

@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { sanitize } from "@/lib/sanitize";
 import { rememberGoogleTermsAccepted } from "@/lib/google-terms";
 import { formatOfferDate } from "@/lib/standard-start";
+import { StandardStartPromoCard } from "@/components/marketing/standard-start-promo";
 import { RequestAccessModal } from "@/components/auth/RequestAccessModal";
 import { authPageStyle, authCardStyle, authPrimaryStyle, authNoticeStyle, AUTH_LINK, AUTH_BRASS, AUTH_INK } from "../auth-theme";
 
@@ -339,21 +340,13 @@ function RegisterPageInner() {
               {/* Standard-start promotion (e.g. Christmas Special) — stated plainly,
                   with the end date, before they agree to anything. */}
               {standardStart && standardUntil && (
-                <div className="rounded-lg px-4 py-3 text-sm" style={{ backgroundColor: "#1e3a8a", color: "#ffffff", borderBottom: "3px solid #e0b44c" }}>
-                  <p className="font-semibold">
-                    🎁 {standardStart.name}: your first {standardStart.days} days on Standard — free.
-                  </p>
-                  <p className="mt-1 leading-snug" style={{ color: "#dbe4ff" }}>
-                    You get the Standard plan (all 23 themes, custom domain, up to 20 books, bundles and more) until <strong style={{ color: "#ffffff" }}>{standardUntil}</strong>.
-                    Then your account moves to the Free plan automatically. No card needed, nothing to cancel, and nothing you make is deleted.
-                    Keep Standard any time for $9.99/month.
-                  </p>
-                  {standardStart.offerEndsAt && (
-                    <p className="mt-1 text-xs" style={{ color: "#dbe4ff" }}>
-                      For accounts created by {formatOfferDate(new Date(standardStart.offerEndsAt))}.
-                    </p>
-                  )}
-                </div>
+                <StandardStartPromoCard
+                  name={standardStart.name}
+                  days={standardStart.days}
+                  offerEndsLabel={standardStart.offerEndsAt ? formatOfferDate(new Date(standardStart.offerEndsAt)) : null}
+                  untilLabel={standardUntil}
+                  hideCta
+                />
               )}
 
               {/* Terms & Conditions — one box for both Google and email sign-up */}

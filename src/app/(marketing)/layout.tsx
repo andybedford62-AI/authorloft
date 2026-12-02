@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/db";
 import { LegalBanner } from "@/components/marketing/legal-banner";
 import { MarketingFooter } from "@/components/marketing/marketing-footer";
+import { StandardStartPromoBar } from "@/components/marketing/standard-start-promo-bar";
 import { getSocialLinks } from "@/lib/social-links";
 
 // AuthorLoft's own Organization / WebSite structured data. Lives here (marketing pages only) rather than in the
@@ -61,6 +62,8 @@ export default async function MarketingLayout({ children }: { children: React.Re
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(orgJsonLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd) }} />
+      {/* Standard-start offer (e.g. Christmas Special) — fetched in the browser, off when the offer ends */}
+      <StandardStartPromoBar />
       {children}
       <MarketingFooter />
       <LegalBanner privacyUpdatedAt={privacyUpdatedAt} termsUpdatedAt={termsUpdatedAt} />

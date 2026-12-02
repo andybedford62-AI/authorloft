@@ -20,6 +20,7 @@ line rather than listing every commit.
 - **Super Admin:** Platform Settings → **Standard Start** (name, days, last day, on/off, counts); **Run plan checks now** on an author runs the trial expiry and grace checks for that author only.
 - New Terms section "Introductory Standard Period" in the code default; paste text in `docs/TERMS_STANDARD_START_SECTION.md`.
 - Plan: `docs/STANDARD_START_PLAN.md`. Tests: `standard-start.test.ts`.
+- **Promo made to stand out:** holiday-styled card (red with gold border and a candy-cane stripe, "Start my 30 days free") right under the hero on the homepage and pricing page and on the sign-up page; a dismissible bar across the top of every marketing page, loaded in the browser from `/api/public/standard-start` so it switches off by itself when the offer ends. Admin banners use the same colours. Holiday styling applies when the offer name is a holiday one; otherwise navy and gold.
 
 ## December 2, 2026 — Simpler setup for new authors (on staging)
 
