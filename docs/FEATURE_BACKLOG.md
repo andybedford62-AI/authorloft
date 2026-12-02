@@ -241,7 +241,7 @@ Manual (non-metric) status flag shipped Aug 9, 2026 — `Author.isFoundingMember
 
 - [ ] **30-day Standard start for new authors ("reverse trial")** — every new account gets Standard free for 30 days, then moves to Free automatically; no card, nothing deleted, told clearly at sign-up, in a banner and in a personal "what changes" panel and emails. Needs a new Terms section (draft in the plan). Plan: `docs/STANDARD_START_PLAN.md`. *(medium)*
   - [x] **Step 0 — bug, fixed Dec 2 2026 (needs prod before Dec 24):** subscribing during a trial leaves the trial fields set, so `cron/expire-trials` moves a paying author to Free on the trial end date. *(small)*
-  - [ ] Step 1 — run the end-to-end downgrade/grace test (test author + script ready, see plan).
+  - [x] Step 1 — end-to-end test **passed Dec 2 2026** (reminder email → move to Free + theme reset → 30-day notice → 3 of 8 books unpublished, none deleted → restored on upgrade).
   - [x] Steps 2–4 — **built Dec 2 2026 as the Christmas Special** (sign-up start, opt-in, banners, What-changes page, emails, pricing notice, Super Admin settings, Terms section). Andy pastes the Terms text at prod promotion.
   - [ ] After Jan 6 2027: review PostHog `standard_start_*` events and decide whether to keep it running.
 - [ ] **Simpler onboarding** — plan: `docs/ONBOARDING_SIMPLIFICATION_PLAN.md`. Only 4 of 13 signups in the last 60 days added content.

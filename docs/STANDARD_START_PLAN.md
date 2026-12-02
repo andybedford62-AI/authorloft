@@ -160,7 +160,9 @@ The live Terms don't mention trials at all today (checked: the Terms saved Oct 2
 - PostHog: `standard_start_began` (source signup/opt_in), `standard_start_ended`, `standard_start_converted`.
 - Tests: `standard-start.test.ts` (19; the once-only guard, the Free-only rule and the impersonation block each fail when removed).
 
-## E2E test script (staging, after push)
+## E2E test script (staging, after push) — PASSED Dec 2 2026
+
+Result: warning sent (1) → moved to Free, theme Cinematic → Modern Minimal, "now on Free" + grace "started" emails → after the grace date 3 books unpublished (`hiddenByPlanAt`), 8 still exist → plan set to Standard → 3 restored. Note: a plan change made in Super Admin restores at the next plan-grace cron (or with **Run plan checks now**); a Stripe upgrade restores immediately.
 
 Test author: **E2E Standard Start Test** (`e2e-std-start-author`, slug `e2e-standard-start-test`, email `delivered+al-e2e@resend.dev`). 8 published books, Cinematic theme, in a Christmas Special period ending ~Dec 22. Staging and prod share the DB: only this author is touched. Claude changes the dates by SQL between steps; Andy clicks **Run plan checks now** on Super Admin → Authors → this author.
 
