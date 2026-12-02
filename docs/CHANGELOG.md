@@ -15,6 +15,7 @@ line rather than listing every commit.
 
 ## December 2, 2026 — Simpler setup for new authors (on staging)
 
+- **Fix: paying during a trial no longer gets you moved to Free.** Subscribing through Stripe left the trial fields set, so `cron/expire-trials` would have moved a paying author to Free on the trial end date (4 authors on hand-granted trials; first ends Dec 24). The webhook now ends the trial on subscribe and on plan change; the cron never warns or downgrades an author with a subscription (it puts them back on the plan they pay for, e.g. after a Premium trial); Super Admin "clear trial" does the same. `src/lib/trial.ts`, tests in `trial-paying-author.test.ts`.
 - **Appearance opened to Free authors:** the Feature Gate was still Standard (saved Aug 17) even though the page already limits Free to the 3 base themes (plus music palettes for Free musicians). Live gate and code default now Free; `/features` theme counts corrected (15 → 23).
 - **"View your live site" is now a button** in the admin sidebar (deep blue with gold edge, both admin themes) instead of a small text link.
 - **Setup window is content first:** What will you create? → first book, course or music list (title only) → About you (optional, "Skip for now") → Your site is live. The 30-character bio is no longer required before the first book, and each step saves when finished, so closing the window loses nothing.

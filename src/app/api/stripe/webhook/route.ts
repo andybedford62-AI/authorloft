@@ -9,6 +9,7 @@ import { getBuyerThankYou, sendOrderConfirmationEmail, sendSaleNotificationEmail
 import { isThemeAllowed, BASE_THEME_IDS } from "@/lib/themes";
 import { getAuthorQualifiesForMusicPalette } from "@/lib/author-queries";
 import { reconcileAuthor } from "@/lib/plan-downgrade";
+import { TRIAL_CLEARED } from "@/lib/trial";
 
 analytics.init({ projectKey: "hck_pk_o2i_fmXp33LBPS7Uxg7-bNUyqe3035U5" });
 
@@ -517,12 +518,15 @@ export async function POST(req: NextRequest) {
             customerId = typeof stripeSub.customer === "string" ? stripeSub.customer : stripeSub.customer?.id;
           }
 
-          // Persist the subscription ID and customer ID on the author
+          // Persist the subscription ID and customer ID on the author, and end
+          // any trial: they're paying now, so cron/expire-trials must not move
+          // them to Free on the old trial end date.
           await prisma.author.update({
             where: { id: authorId },
             data: {
               stripeSubscriptionId: session.subscription,
               ...(customerId ? { stripeCustomerId: customerId } : {}),
+              ...TRIAL_CLEARED,
             },
           });
 
@@ -677,7 +681,7 @@ export async function POST(req: NextRequest) {
           });
           await prisma.author.updateMany({
             where: { stripeSubscriptionId: subscription.id },
-            data:  { planId: newPlan.id },
+            data:  { planId: newPlan.id, ...TRIAL_CLEARED }, // a paid plan replaces any trial
           });
           // Keep AuthorSubscription.planId in sync with the new plan (batch + parallel)
           await prisma.authorSubscription.updateMany({

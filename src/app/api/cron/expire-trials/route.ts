@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { sendTrialExpiryWarningEmail, sendTrialEndedEmail } from "@/lib/mailer";
 import { isThemeAllowed, BASE_THEME_IDS } from "@/lib/themes";
 import { getAuthorQualifiesForMusicPalette } from "@/lib/author-queries";
+import { TRIAL_CLEARED, endTrialForPayingAuthor, isPayingAuthor } from "@/lib/trial";
 
 /**
  * GET /api/cron/expire-trials
@@ -11,6 +12,10 @@ import { getAuthorQualifiesForMusicPalette } from "@/lib/author-queries";
  * Two passes:
  *  1. 7-day warning — authors whose trial ends in 7–8 days with no reminder sent yet.
  *  2. Expire — authors whose trialEndsAt is in the past; downgrade to FREE.
+ *
+ * An author who is paying (has a subscription) is never warned or moved to
+ * Free: at the end date they go back to the plan they pay for. The Stripe
+ * webhook clears trial fields on subscribe too; this is the safety net.
  */
 export async function GET(req: NextRequest) {
   const authHeader = req.headers.get("authorization");
@@ -35,11 +40,16 @@ export async function GET(req: NextRequest) {
       displayName: true,
       trialEndsAt: true,
       trialPlan: { select: { name: true } },
+      subscription: { select: { status: true, planId: true } },
     },
   });
 
   let warned = 0;
+  let cleared = 0;
   for (const author of needsWarning) {
+    // Paying: no warning. Leave the trial running to its end date (it may be a
+    // trial of a higher plan); pass 2 ends it then.
+    if (isPayingAuthor(author)) continue;
     if (!author.trialEndsAt || !author.trialPlan) continue;
     const msLeft      = author.trialEndsAt.getTime() - now.getTime();
     const daysLeft    = Math.round(msLeft / (1000 * 60 * 60 * 24));
@@ -74,6 +84,7 @@ export async function GET(req: NextRequest) {
       siteTheme: true,
       baseTheme: true,
       trialPlan: { select: { name: true } },
+      subscription: { select: { status: true, planId: true } },
     },
   });
 
@@ -81,6 +92,13 @@ export async function GET(req: NextRequest) {
 
   let expiredCount = 0;
   for (const author of expired) {
+    // Paying: back to the plan they pay for, no "trial ended" email.
+    if (isPayingAuthor(author) && author.subscription) {
+      await prisma.author.update({ where: { id: author.id }, data: endTrialForPayingAuthor(author.subscription) });
+      cleared++;
+      continue;
+    }
+
     const planName   = author.trialPlan?.name ?? "trial plan";
     const authorName = author.displayName || author.name;
 
@@ -101,11 +119,8 @@ export async function GET(req: NextRequest) {
     await prisma.author.update({
       where: { id: author.id },
       data: {
-        planId:                    freePlan?.id ?? null,
-        trialPlanId:               null,
-        trialStartsAt:             null,
-        trialEndsAt:               null,
-        trialExpiryReminderSentAt: null,
+        planId: freePlan?.id ?? null,
+        ...TRIAL_CLEARED,
       },
     });
 
@@ -118,6 +133,6 @@ export async function GET(req: NextRequest) {
     expiredCount++;
   }
 
-  console.log(`[cron/expire-trials] warned=${warned} expired=${expiredCount}`);
-  return NextResponse.json({ ok: true, warned, expired: expiredCount });
+  console.log(`[cron/expire-trials] warned=${warned} expired=${expiredCount} clearedPaying=${cleared}`);
+  return NextResponse.json({ ok: true, warned, expired: expiredCount, clearedPaying: cleared });
 }

@@ -239,6 +239,10 @@ Manual (non-metric) status flag shipped Aug 9, 2026 — `Author.isFoundingMember
 
 ## Onboarding
 
+- [ ] **30-day Standard start for new authors ("reverse trial")** — every new account gets Standard free for 30 days, then moves to Free automatically; no card, nothing deleted, told clearly at sign-up, in a banner and in a personal "what changes" panel and emails. Needs a new Terms section (draft in the plan). Plan: `docs/STANDARD_START_PLAN.md`. *(medium)*
+  - [x] **Step 0 — bug, fixed Dec 2 2026 (needs prod before Dec 24):** subscribing during a trial leaves the trial fields set, so `cron/expire-trials` moves a paying author to Free on the trial end date. *(small)*
+  - [ ] Step 1 — run the pending end-to-end downgrade/grace test.
+  - [ ] Steps 2–4 — sign-up start, wording everywhere, Terms — ship together.
 - [ ] **Simpler onboarding** — plan: `docs/ONBOARDING_SIMPLIFICATION_PLAN.md`. Only 4 of 13 signups in the last 60 days added content.
   - [x] 1 content-first setup window, bio optional; 2 Terms box on Google sign-up; 3 music step in the window; 6 PostHog step events — **built Dec 2 2026, on staging**
   - [ ] 4 one setup checklist (with admin menu G) *(small)*

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireSuperAdminId } from "@/lib/super-admin-auth";
+import { endTrialForPayingAuthor } from "@/lib/trial";
 
 // POST /api/super-admin/authors/[id]/trial — set or clear a time-limited trial upgrade
 export async function POST(
@@ -14,7 +15,13 @@ export async function POST(
   const { planId, durationMonths } = body as { planId: string | null; durationMonths?: number };
 
   if (planId === null) {
-    // Clear trial — revert to FREE
+    // Clear trial. A paying author goes back to the plan they pay for, not Free.
+    const sub = await prisma.authorSubscription.findUnique({ where: { authorId: id }, select: { planId: true } });
+    if (sub) {
+      await prisma.author.update({ where: { id }, data: endTrialForPayingAuthor(sub) });
+      return NextResponse.json({ ok: true, action: "cleared" });
+    }
+    // Not paying — revert to FREE
     const freePlan = await prisma.plan.findFirst({ where: { tier: "FREE" }, select: { id: true } });
     await prisma.author.update({
       where: { id },
