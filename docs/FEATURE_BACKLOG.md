@@ -123,7 +123,7 @@ Sprint 1 shipped June 12, 2026 (see Shipped section). Open follow-ons:
 - [x] **Book Promo — colour palettes** — six presets per book (Classic Gold default, Noir Crimson, Rose & Plum, Cyan & Indigo, Emerald, Sunny Skies). *(done Dec 1, 2026)*
 - [ ] **Book Promo — tier mismatch with Media Kit** — if Book Promo's Feature Gate is set lower than Media Kit's, the "Media email" export blocker links to /admin/media-kit, which those authors can't open. Only matters if the two gates diverge. *(small)*
 - [ ] **Book Promo vs Media Kit** — decide whether Book Promo stays beside the Media Kit or replaces it. *(decision)*
-- [ ] **Book Promo — check live domain** — QR code and website line show the author's live domain (staging shows `*.staging.authorloft.com`). *(small)*
+- [x] **Book Promo — check live domain** — checked on prod Dec 2, 2026: QR link and website line come from `getAuthorBaseUrl` (verified custom domain, else `https://<slug>.authorloft.com`); prod canonical URLs confirm it, the 4 saved promos store no QR override, and their QR targets return 200. No author has a custom domain yet, so re-check the first time one is verified. *(done)*
 - [ ] **Book Promo — "Draft with AI"** — tagline and highlights drafted from the book (Premium). *(medium)*
 - [ ] **Book Promo — more palettes / author-chosen colours** — add genres on request (e.g. Historical, Horror, Cozy). *(small)*
 - [ ] **Book Promo — storage cleanup on book delete** — a deleted book's background file stays in `book-covers/<author>/press-kit/`. *(small)*
@@ -239,7 +239,6 @@ Manual (non-metric) status flag shipped Aug 9, 2026 — `Author.isFoundingMember
 
 ## Admin menu
 
-- [x] **Super admin menu regroup (E)** — *built Dec 2, 2026, on staging; move to Shipped after prod* — — Authors / Plans & Billing / Site Content / Audience & Social / Platform; Social Promote's 5 pages become one tabbed page. Plan: section E of `docs/ADMIN_MENU_SIMPLIFICATION_PLAN.md`. *(small–medium)*
 - [ ] **Admin page merges (F)** — Appearance + Branding into "Design"; Search Engines + SEO Audit into "SEO". *(medium)*
 
 ---
@@ -399,6 +398,7 @@ From a Sept 29, 2026 audit against a "6 legal traps for AI-built apps" checklist
 
 ## Shipped (for reference)
 
+- ✅ **Super admin menu regroup** — Platform menu 27 → 23 links in five groups; Social Promote one tabbed page; bolder "What's new" banner; tinted group headings. (December 2, 2026)
 - ✅ **Simpler admin menu** — menu shows only the content types an author creates (Settings → What do you create?), regrouped Content / Website / Marketing / Sales, locked items last, My site / Platform switch for super admins. (December 2, 2026)
 - ✅ **Mass Email "All Paid" audience + feature-announcement template** — one send to Standard + Premium; generic "Announcement: New Feature" template with bracketed placeholders. (December 2, 2026)
 - ✅ **What's new announcements** — Super Admin-written banner for chosen plans on every author admin page, dismissible per author, 30-day default end. (December 2, 2026)

@@ -119,7 +119,7 @@ Approximate link counts after A + C: book author ~28, book + courses + music (An
 
 `docs/CHANGELOG.md`, `docs/FEATURE_BACKLOG.md` (move to Shipped), Help Centre articles above, the work log. `/features` and `FEATURE_MATRIX.md` are not affected (no plan-tier change).
 
-## E. Super admin menu regroup (built Dec 2 2026, on dev/staging)
+## E. Super admin menu regroup (shipped to prod Dec 2 2026, `f67f4eda`)
 
 Since B, the super admin menu shows on its own (Platform mode), so this is about finding things inside it.
 

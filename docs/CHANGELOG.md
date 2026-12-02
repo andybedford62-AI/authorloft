@@ -13,8 +13,9 @@ line rather than listing every commit.
 
 ---
 
-## December 2, 2026 — Super admin menu regrouped (dev/staging)
+## December 2, 2026 — Super admin menu regrouped
 
+- **Menu group headings tinted** (beige; pale purple in the Platform menu) so they read apart from the links below.
 - **"What's new" banner stands out:** deep blue background, gold bottom border and gold button, a "New" badge, white title. The old pale gold matched the cream admin page.
 - **Platform menu regrouped** (27 → 23 links): Authors; Plans & Billing; Site Content (Blog & News, Guides, Help Articles, FAQs, Resources, Content Categories); Audience & Social (News Subscribers, Resource Downloads, Social Media, Social Promote); Platform (Genres, Course Categories, Platform Legal, Platform Settings). All groups open by default. No URLs changed.
 - **Social Promote is one menu link with five tabs** (Platforms, Promo Types, Prompts & Test, Generation Log, Settings) via a shared layout; `/super-admin/social-promote` now opens Platforms instead of a 404. Plan: section E of `docs/ADMIN_MENU_SIMPLIFICATION_PLAN.md`.
