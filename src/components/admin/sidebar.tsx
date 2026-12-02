@@ -7,6 +7,7 @@ import { analytics } from "@heycatch/sdk";
 import { useEffect, useMemo, useState } from "react";
 import {
   ExternalLink,
+  Globe,
   ChevronDown,
   LogOut,
   Shield,
@@ -55,7 +56,6 @@ function tokens(theme: "dark" | "light") {
     authorBorder: dark ? "border-gray-800"               : "border-[#ddd6c8]",
     authorLabel:  dark ? "text-gray-500"                 : "text-[#9b8e7e]",
     authorName:   dark ? "text-white"                    : "text-gray-900",
-    authorLink:   dark ? "text-blue-400 hover:text-blue-300" : "text-blue-600 hover:text-blue-700",
     groupBtn:     dark ? "text-gray-400 hover:text-gray-200"      : "text-[#7a6e62] hover:text-[#3d3328]",
     groupLabel:   dark ? "text-gray-500"                 : "text-[#9b8e7e]",
     // Slight tint so a group heading reads apart from the links below it.
@@ -381,9 +381,16 @@ export function AdminSidebar({
           href={`https://${authorSlug}.${process.env.NEXT_PUBLIC_PLATFORM_DOMAIN || "authorloft.com"}`}
           target="_blank"
           rel="noopener noreferrer"
-          className={cn("text-xs flex items-center gap-1 mt-1 transition-colors", t.authorLink)}
+          // A real button, not a small text link: new authors kept missing it.
+          // Inline colours (the Vault blue/gold of the "What's new" banner) so it
+          // reads the same in light and dark admin themes.
+          className="mt-3 w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-sm font-semibold shadow-sm transition-opacity hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-[#e0b44c]"
+          style={{ backgroundColor: "#1e3a8a", color: "#ffffff", borderBottom: "2px solid #e0b44c" }}
         >
-          View live site <ExternalLink className="h-3 w-3" />
+          <Globe className="h-4 w-4" aria-hidden="true" />
+          View your live site
+          <ExternalLink className="h-3.5 w-3.5 opacity-80" aria-hidden="true" />
+          <span className="sr-only">(opens in a new tab)</span>
         </a>
       </div>
 

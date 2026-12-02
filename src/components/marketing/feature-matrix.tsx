@@ -282,8 +282,8 @@ export function buildFeatureRows(plans: FeatureMatrixPlanData[], aiCap: number, 
           name: "Site Theme",
           tiers: {
             FREE: "3 colour themes",
-            STANDARD: "15 themes (+ genre palettes)",
-            PREMIUM: "15 themes + custom colours",
+            STANDARD: "23 themes (+ book & music genre palettes)",
+            PREMIUM: "23 themes + custom colours",
           },
         },
         {

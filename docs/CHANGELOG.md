@@ -15,6 +15,8 @@ line rather than listing every commit.
 
 ## December 2, 2026 — Simpler setup for new authors (on staging)
 
+- **Appearance opened to Free authors:** the Feature Gate was still Standard (saved Aug 17) even though the page already limits Free to the 3 base themes (plus music palettes for Free musicians). Live gate and code default now Free; `/features` theme counts corrected (15 → 23).
+- **"View your live site" is now a button** in the admin sidebar (deep blue with gold edge, both admin themes) instead of a small text link.
 - **Setup window is content first:** What will you create? → first book, course or music list (title only) → About you (optional, "Skip for now") → Your site is live. The 30-character bio is no longer required before the first book, and each step saves when finished, so closing the window loses nothing.
 - **Music inside the setup window:** album or playlist name plus one optional track link, instead of leaving for the full music form.
 - **Terms on Google sign-up:** one Terms box at the top of the register page now covers Google too; "Sign up with Google" stays disabled until it is ticked and the acceptance is recorded on the account, so Google sign-ups skip the separate "One last step" page. `/accept-terms` remains for Google from the login page.

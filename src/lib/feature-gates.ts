@@ -27,7 +27,7 @@ export const DEFAULT_GATES: Record<string, string> = {
   "pre-orders":          "STANDARD",  // gates Plan.preOrdersEnabled (Coming Soon / pre-order books)
   "/admin/bundles":      "STANDARD",
   "/admin/courses":      "FREE",
-  "/admin/appearance":   "STANDARD",
+  "/admin/appearance":   "FREE",      // page limits themes by plan itself (3 base themes on FREE)
   "/admin/branding":     "FREE",
   "/admin/legal":        "FREE",
   "/admin/ai-assistant": "PREMIUM",
