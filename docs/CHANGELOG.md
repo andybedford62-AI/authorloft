@@ -13,6 +13,11 @@ line rather than listing every commit.
 
 ---
 
+## December 3, 2026 (evening) — Classic heading font, privacy/terms wording (on dev)
+
+- **Classic-theme author sites now show headings in Playfair Display** as designed. The font variables were only declared on `<body>`, so the theme's `:root` heading font was invalid and headings fell back to Inter. Themes that set their own heading font are unchanged.
+- **Legal wording** for today's release: Cloudflare Turnstile added to the Privacy Policy code default and to the `/gdpr` and `/us-privacy` processor lists; storage-allowance paragraph added to the Terms code default. Live Terms/Privacy are DB-stored: paste sheet in `docs/LEGAL_UPDATE_DEC3_2026.md` (also carries the music play-counts paragraph, which was in code since Sept but never pasted).
+
 ## December 3, 2026 (later) — Captcha, plan storage limits, Founding Members page (in prod)
 
 - **Cloudflare Turnstile captcha** on email sign-up, the marketing contact form and author-site contact forms on `*.authorloft.com` (`src/lib/turnstile.ts`, `src/components/turnstile-widget.tsx`). Checked server-side and fails closed. Author custom domains skip it (the widget is registered for authorloft.com only); the author-site contact API also gained an IP limit (10 per hour). Needs `NEXT_PUBLIC_TURNSTILE_SITE_KEY` + `TURNSTILE_SECRET_KEY` in Vercel. CSP allows `challenges.cloudflare.com`.

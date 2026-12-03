@@ -97,6 +97,7 @@ If we decline your request, you may appeal by contacting us and referencing "Pri
 - Resend (transactional email)
 - PostHog (product analytics, only with your consent — anonymised where possible)
 - Sentry (error monitoring)
+- Cloudflare (spam protection on sign-up and contact forms)
 - Google (Gemini API for author AI tools; Google tag)
 
 **Do Not Sell or Share My Personal Information:** We do not sell or share personal information as defined under CCPA/CPRA. No opt-out mechanism is required, but you are welcome to contact us to confirm.
@@ -138,6 +139,8 @@ We may need to verify your identity before fulfilling a request. We will never u
 **PostHog** — product analytics (page views, feature usage), only after you accept the analytics banner. Data anonymised where possible. https://posthog.com/privacy
 
 **Sentry** — error monitoring and crash reporting. When an error occurs it may capture a short session recording with all text masked and media blocked. https://sentry.io/privacy/
+
+**Cloudflare** — spam protection (Turnstile) on the sign-up and contact forms on authorloft.com. It checks technical browser and device information, including your IP address, to confirm a person is sending the form. https://www.cloudflare.com/privacypolicy/
 
 **Google** — Gemini API for AI features (author-facing tools only; no reader data sent), and the Google tag, which is denied all storage by default and enabled for analytics only if you accept the banner. We do not currently run advertising campaigns. https://policies.google.com/privacy`,
   },

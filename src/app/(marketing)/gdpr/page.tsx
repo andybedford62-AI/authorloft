@@ -87,6 +87,8 @@ To exercise any of these rights, email us at **privacy@authorloft.com** with the
 
 **Sentry** — error monitoring. When an error occurs it may capture a short session recording with all text masked and media blocked. https://sentry.io/privacy/
 
+**Cloudflare** — spam protection (Turnstile) on the sign-up and contact forms on authorloft.com. It checks technical browser and device information, including your IP address, to confirm a person is sending the form. https://www.cloudflare.com/privacypolicy/
+
 **Google** — Gemini API for author-facing AI tools (no reader data sent), and the Google tag, which is denied all storage by default. https://policies.google.com/privacy
 
 We do not sell your data to any third party. We do not use your data for advertising purposes.`,

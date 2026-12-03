@@ -39,6 +39,13 @@
 :root {
   --accent: #c89b3c;  /* Classic Literary gold — matches BASE_THEMES[0].preview.accent */
 
+  /* Self-hosted font families (also declared on .site-font-body below).
+     They must exist here too: --author-font-heading/body are resolved on
+     :root, and without these they were invalid, so Classic-theme author
+     headings fell back to Inter instead of Playfair (fixed Dec 3 2026). */
+  --font-inter:    'Inter Variable';
+  --font-playfair: 'Playfair Display Variable';
+
   /* ── Author site design system ──────────────────────────────────────── */
   --author-font-heading: var(--font-playfair), 'Playfair Display', Georgia, serif;
   --author-font-body:    var(--font-inter), 'Inter', system-ui, sans-serif;
@@ -53,10 +60,8 @@
 /* ── Site fonts ─────────────────────────────────────────────────────────── */
 /* Self-hosted via @fontsource-variable (imported in layout.tsx); the      */
 /* <body class="site-font-body"> replaces next/font's inter.variable,     */
-/* playfair.variable and inter.className. The vars are declared on body   */
-/* (not :root) exactly as next/font scoped them — :root's                 */
-/* --author-font-heading/body reference them, and moving them to :root    */
-/* would change heading fonts on Classic-theme author sites.              */
+/* playfair.variable and inter.className. The vars are declared here and  */
+/* on :root (see above) so Classic-theme headings resolve to Playfair.    */
 .site-font-body {
   --font-inter:    'Inter Variable';
   --font-playfair: 'Playfair Display Variable';

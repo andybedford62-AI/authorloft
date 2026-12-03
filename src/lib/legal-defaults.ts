@@ -47,6 +47,8 @@ Music play counts and reactions. When you play or open a track on a musician's p
 
 Error monitoring. We use Sentry to detect and fix errors. When an error occurs, Sentry may capture a short recording of the screen to help us diagnose it. All text is masked and media is blocked in these recordings, so what you type and what is displayed are not captured.
 
+Spam protection. The sign-up and contact forms on authorloft.com and its subdomains use Cloudflare Turnstile to check that a person, not an automated program, is sending the form. To make this check, Turnstile collects technical information from your browser and device, such as your IP address and browser characteristics, and sends it to Cloudflare. Contact forms on an author's own custom domain do not use Turnstile.
+
 Google tag. Our pages include a Google tag that we may use in the future to measure advertising. All of its storage is denied by default, and analytics storage is enabled only if you accept the banner. We do not currently run advertising campaigns. If we begin to, we will update this policy first and will use advertising cookies only with your consent.
 
 You can also block or delete cookies in your browser settings. If you do, some parts of the Service may not work properly.
@@ -58,7 +60,7 @@ Some author tools, such as the book description writer, SEO helpers, and social 
 **How We Share Your Information**
 
 We do not sell your personal information, and we do not share it for cross-context behavioral advertising. We share information only as follows:
-- **Service providers** that help us run the Service, under contracts that require them to protect it: Stripe (payments), Supabase (database hosting), Vercel (hosting and cookieless analytics), Resend (email delivery), PostHog (analytics, only with your consent), Sentry (error monitoring), and Google (AI features and the Google tag).
+- **Service providers** that help us run the Service, under contracts that require them to protect it: Stripe (payments), Supabase (database hosting), Vercel (hosting and cookieless analytics), Resend (email delivery), PostHog (analytics, only with your consent), Sentry (error monitoring), Cloudflare (spam protection on sign-up and contact forms), and Google (AI features and the Google tag).
 - **Authors.** If you subscribe to an author's newsletter, make a purchase, or contact an author, we provide that information to that author.
 - **Legal authorities** when required by law or to protect our rights, safety, or property.
 - **A successor** if AuthorLoft is involved in a merger, acquisition, or sale of assets, in which case we will notify you of any change in how your information is handled.
@@ -172,6 +174,8 @@ Downgrades take effect at the end of your current billing cycle. You will retain
 You can cancel or downgrade at any time. Your paid plan stays active until the end of the current billing period, and then your account moves to the Free plan. Your site stays live, and your books, posts, courses, music lists, subscribers, and other content are kept. Features that are not part of the Free plan, such as a custom domain, are paused.
 
 Each plan limits how much content you can have published, such as the number of books, courses, music lists, and blog posts. These limits are shown on our Pricing and Plans page. If you have more published than your new plan allows, you have 30 days from the change to upgrade, or to choose what stays live by unpublishing or deleting items. We email you at the start of that period and again before it ends, and we show a notice in your dashboard.
+
+Each plan also includes a storage allowance for the files you upload, such as covers, images, book files, and audio. The allowance is shown on our Pricing and Plans page. If an upload would take you over your allowance, the upload is refused. Files already stored are never deleted because of the allowance: if you move to a plan with a smaller allowance, your files are kept, but new uploads are refused until you delete files you no longer need or upgrade.
 
 After the 30 days, we unpublish, but do not delete, the items beyond your plan’s limits. If you have not chosen, we keep live the items that come first in the order shown in your dashboard (the newest, for blog posts). Unpublished items stay in your account. If you upgrade or resubscribe, we restore them automatically, up to your new plan’s limits.
 
