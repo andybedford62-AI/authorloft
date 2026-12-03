@@ -1,5 +1,7 @@
 # Legal text update — Dec 3 2026
 
+> **DONE — pasted by Andy Dec 3, 2026 and confirmed in the live DB. Kept for history only; nothing here is pending.**
+
 Paste into **Super Admin → Legal** on prod (www.authorloft.com). Each change is an
 insert or a one-line edit to the live text; nothing else changes. The same text is
 already in the code default (`src/lib/legal-defaults.ts`), and the `/gdpr` and
