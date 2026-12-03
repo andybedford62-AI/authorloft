@@ -13,7 +13,7 @@ line rather than listing every commit.
 
 ---
 
-## December 3, 2026 (night) — {{firstName}} in newsletters, print explainer refreshed (on dev)
+## December 3, 2026 (night) — {{firstName}} in newsletters, print explainer refreshed (in prod)
 
 - **`{{firstName}}` in author newsletters** (`src/lib/newsletter-personalize.ts`): works in the subject and body, replaced per subscriber with the first word of their name (HTML-escaped). A blank name reads "there", or the author's own fallback with `{{firstName|Reader}}`. Test sends use the author's own first name. Hint under the composer body. Tests: `newsletter-personalize.test.ts`.
 - **Print fulfilment explainer brought up to date** on `/sell-books-directly` (section, formats bullet and FAQ) and the `/pricing` note: it described the old flat shipping fee and a fixed 6-country list. Now explains author-set shipping rates per country (first copy + each additional copy, optional free-over), country picked in the cart, what the author does, and what it costs. The `/pricing` note links to the explainer.
