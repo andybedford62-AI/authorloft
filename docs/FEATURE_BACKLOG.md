@@ -239,19 +239,16 @@ Manual (non-metric) status flag shipped Aug 9, 2026 — `Author.isFoundingMember
 
 ## Onboarding
 
-- [ ] **30-day Standard start for new authors ("reverse trial")** — every new account gets Standard free for 30 days, then moves to Free automatically; no card, nothing deleted, told clearly at sign-up, in a banner and in a personal "what changes" panel and emails. Needs a new Terms section (draft in the plan). Plan: `docs/STANDARD_START_PLAN.md`. *(medium)*
-  - [x] **Step 0 — bug, fixed Dec 2 2026 (needs prod before Dec 24):** subscribing during a trial leaves the trial fields set, so `cron/expire-trials` moves a paying author to Free on the trial end date. *(small)*
-  - [x] Step 1 — end-to-end test **passed Dec 2 2026** (reminder email → move to Free + theme reset → 30-day notice → 3 of 8 books unpublished, none deleted → restored on upgrade).
-  - [x] Steps 2–4 — **built Dec 2 2026 as the Christmas Special** (sign-up start, opt-in, banners, What-changes page, emails, pricing notice, Super Admin settings, Terms section). Andy pastes the Terms text at prod promotion.
-  - [x] **Made the normal sign-up process Dec 2 2026** — always on; holiday names (Christmas Special until Jan 6 2027) revert to the plain name by themselves.
-  - [ ] **Jan 4 2027 (reminder set):** review `standard_start_*` results; pick the next holiday name if wanted.
+- [ ] **30-day Standard start — follow-ups** (shipped Dec 2 2026, see Shipped list; plan `docs/STANDARD_START_PLAN.md`)
+  - [ ] **Jan 4 2027 (reminder set):** review `standard_start_*` results; pick the next holiday name if wanted. Christmas name/red look end Jan 6 on their own.
   - [ ] Seasonal colour schemes beyond Christmas red/gold (e.g. Valentine's) — only if wanted. *(small)*
+  - [ ] Social posts for the Christmas Special (image prompts + captions drafted Dec 2; post via Super Admin social poster, IG needs JPG). *(no code)*
 - [ ] **Simpler onboarding** — plan: `docs/ONBOARDING_SIMPLIFICATION_PLAN.md`. Only 4 of 13 signups in the last 60 days added content.
-  - [x] 1 content-first setup window, bio optional; 2 Terms box on Google sign-up; 3 music step in the window; 6 PostHog step events — **built Dec 2 2026, on staging**
+  - [x] 1 content-first setup window, bio optional; 2 Terms box on Google sign-up; 3 music step in the window; 6 PostHog step events — **in prod Dec 2 2026**
   - [ ] 4 one setup checklist (with admin menu G) *(small)*
   - [ ] 5 "Need a hand? Ask us" link in the setup window *(small)*
   - [ ] 7 decide the day-14 auto-delete (recommended: stop deleting) *(decision)*
-  - [ ] 8 email the 11 stalled authors once 1–3 are in prod *(no code)*
+  - [ ] 8 email the 11 stalled authors — **unblocked: 1–3 in prod Dec 2** *(no code)*
 
 ---
 
@@ -417,6 +414,9 @@ From a Sept 29, 2026 audit against a "6 legal traps for AI-built apps" checklist
 
 ## Shipped (for reference)
 
+- ✅ **30-day Standard start (Christmas Special)** — every new account gets Standard free for 30 days, then Free automatically (no card, nothing deleted); Free authors can opt in once; end date shown at sign-up, Terms box, pricing, homepage, site-wide bar, admin banner, setup window, `/admin/plan-change` and emails; holiday name auto-reverts (Christmas to Jan 6 2027); Super Admin settings + "Run plan checks now"; Terms section live. Also fixed: paying during a trial no longer moves an author to Free. (December 2, 2026)
+- ✅ **Simpler setup window** — content-first, bio optional, music step, Terms box on Google sign-up, PostHog step events. (December 2, 2026)
+- ✅ **Appearance open to Free** + "View your live site" button. (December 2, 2026)
 - ✅ **Super admin menu regroup** — Platform menu 27 → 23 links in five groups; Social Promote one tabbed page; bolder "What's new" banner; tinted group headings. (December 2, 2026)
 - ✅ **Simpler admin menu** — menu shows only the content types an author creates (Settings → What do you create?), regrouped Content / Website / Marketing / Sales, locked items last, My site / Platform switch for super admins. (December 2, 2026)
 - ✅ **Mass Email "All Paid" audience + feature-announcement template** — one send to Standard + Premium; generic "Announcement: New Feature" template with bracketed placeholders. (December 2, 2026)

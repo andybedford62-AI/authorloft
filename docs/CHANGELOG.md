@@ -13,7 +13,7 @@ line rather than listing every commit.
 
 ---
 
-## December 2, 2026 — Christmas Special: 30 days of Standard, free (on staging)
+## December 2, 2026 — 30-day Standard start / Christmas Special (in prod)
 
 - **Now the normal sign-up process, always on:** every new account starts with 30 days of Standard, then Free. The holiday name has its own end date (Christmas Special until Jan 6 2027) and the promo returns to the plain "30-day Standard start" in navy and gold by itself. Super Admin panel reorganised (free days, optional stop date, holiday name + end date). Terms section reworded for every new account.
 
@@ -22,9 +22,10 @@ line rather than listing every commit.
 - **Super Admin:** Platform Settings → **Standard Start** (name, days, last day, on/off, counts); **Run plan checks now** on an author runs the trial expiry and grace checks for that author only.
 - New Terms section "Introductory Standard Period" in the code default; paste text in `docs/TERMS_STANDARD_START_SECTION.md`.
 - Plan: `docs/STANDARD_START_PLAN.md`. Tests: `standard-start.test.ts`.
+- **Prod:** promoted Dec 2 (`52bcf76a`). Permanent Terms section saved on prod and verified live. End-to-end downgrade test passed on a throwaway author (since deleted).
 - **Promo made to stand out:** holiday-styled card (red with gold border and a candy-cane stripe, "Start my 30 days free") right under the hero on the homepage and pricing page and on the sign-up page; a dismissible bar across the top of every marketing page, loaded in the browser from `/api/public/standard-start` so it switches off by itself when the offer ends. Admin banners use the same colours. Holiday styling applies when the offer name is a holiday one; otherwise navy and gold.
 
-## December 2, 2026 — Simpler setup for new authors (on staging)
+## December 2, 2026 — Simpler setup for new authors (in prod)
 
 - **Fix: paying during a trial no longer gets you moved to Free.** Subscribing through Stripe left the trial fields set, so `cron/expire-trials` would have moved a paying author to Free on the trial end date (4 authors on hand-granted trials; first ends Dec 24). The webhook now ends the trial on subscribe and on plan change; the cron never warns or downgrades an author with a subscription (it puts them back on the plan they pay for, e.g. after a Premium trial); Super Admin "clear trial" does the same. `src/lib/trial.ts`, tests in `trial-paying-author.test.ts`.
 - **Appearance opened to Free authors:** the Feature Gate was still Standard (saved Aug 17) even though the page already limits Free to the 3 base themes (plus music palettes for Free musicians). Live gate and code default now Free; `/features` theme counts corrected (15 → 23).
