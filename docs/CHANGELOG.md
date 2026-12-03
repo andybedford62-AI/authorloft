@@ -13,7 +13,7 @@ line rather than listing every commit.
 
 ---
 
-## December 3, 2026 (evening) — Classic heading font, privacy/terms wording, build-skip fix (on dev)
+## December 3, 2026 (evening) — Classic heading font, privacy/terms wording, build-skip fix (in prod)
 
 - **Classic-theme author sites now show headings in Playfair Display** as designed. The font variables were only declared on `<body>`, so the theme's `:root` heading font was invalid and headings fell back to Inter. Themes that set their own heading font are unchanged.
 - **Legal wording** for today's release: Cloudflare Turnstile added to the Privacy Policy code default and to the `/gdpr` and `/us-privacy` processor lists; storage-allowance paragraph added to the Terms code default. Live Terms/Privacy are DB-stored: paste sheet in `docs/LEGAL_UPDATE_DEC3_2026.md` (also carries the music play-counts paragraph, which was in code since Sept but never pasted).
