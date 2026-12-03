@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { checkStorageQuota, declaredSize } from "@/lib/storage-quota";
 import { prisma } from "@/lib/db";
 import { deleteFromSupabaseStorage } from "@/lib/supabase-storage";
 import { getAdminAuthorIdForApi } from "@/lib/admin-auth";
@@ -43,6 +44,17 @@ export async function POST(req: NextRequest) {
     });
     if (!saleItem) {
       return NextResponse.json({ error: "Sale item not found" }, { status: 404 });
+    }
+
+    // Plan storage limit, with the real size now the object exists. Only for a
+    // new file: a replacement's old file is still counted until it's deleted
+    // below, and the size was already checked when the upload URL was issued.
+    if (!saleItem.fileKey) {
+      const overQuota = await checkStorageQuota(authorId, 0);
+      if (overQuota) {
+        await deleteFromSupabaseStorage("book-files", fileKey).catch(() => {});
+        return overQuota;
+      }
     }
 
     // Delete old file from storage if it existed

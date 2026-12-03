@@ -13,6 +13,7 @@ import { StripeCountrySelect } from "@/components/admin/stripe-country-select";
 import { ShippingSettings } from "@/components/admin/shipping-settings";
 import { BuyerThankYouSettings } from "@/components/admin/buyer-thank-you-settings";
 import { ContentTypesSettings } from "@/components/admin/content-types-settings";
+import { StorageUsageBar } from "@/components/admin/storage-usage-bar";
 
 const PLATFORM_DOMAIN = process.env.NEXT_PUBLIC_PLATFORM_DOMAIN || "authorloft.com";
 
@@ -190,6 +191,9 @@ function SubscriptionSection() {
               )}
             </div>
           </div>
+
+          {/* Storage used vs the plan's limit (src/lib/storage-quota.ts) */}
+          <StorageUsageBar />
 
           {/* Upgrade options — shown to free users and trial users */}
           {(isFree || isOnTrial) && data.plans.length > 0 && (
@@ -993,6 +997,7 @@ function ShowcaseToggle() {
       </h2>
       <p className="text-xs text-gray-400">
         Opt in to have your author site featured as a real example on the AuthorLoft homepage, inspiring potential new authors.
+        Founding Members who opt in are also listed on the Founding Members page.
       </p>
 
       {/* Opt-in toggle */}

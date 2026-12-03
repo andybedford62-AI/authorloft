@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { sendMail, esc } from "@/lib/mailer";
+import { captchaAppliesToHost, verifyTurnstile, CAPTCHA_FAILED_MESSAGE } from "@/lib/turnstile";
 
 // ── Rate limiting (in-memory, best-effort for serverless) ─────────────────────
 const attempts = new Map<string, number[]>();
@@ -26,7 +27,11 @@ export async function POST(req: NextRequest) {
   }
 
   const body = await req.json();
-  const { name, email, supportEmailId, subject, message } = body;
+  const { name, email, supportEmailId, subject, message, turnstileToken } = body;
+
+  if (captchaAppliesToHost(req.headers.get("host")) && !(await verifyTurnstile(turnstileToken, ip))) {
+    return NextResponse.json({ error: CAPTCHA_FAILED_MESSAGE }, { status: 400 });
+  }
 
   if (!name?.trim())    return NextResponse.json({ error: "Name is required" },    { status: 400 });
   if (!email?.trim())   return NextResponse.json({ error: "Email is required" },   { status: 400 });

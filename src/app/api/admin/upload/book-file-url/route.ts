@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { checkStorageQuota, declaredSize } from "@/lib/storage-quota";
 import { prisma } from "@/lib/db";
 import { getSupabaseUploadUrl } from "@/lib/supabase-storage";
 import { getAdminAuthorIdForApi } from "@/lib/admin-auth";
@@ -59,6 +60,10 @@ export async function POST(req: NextRequest) {
     const fileKey = `${authorId}/book-files/${itemId}/${safeName}`;
 
     // Get a signed upload URL from Supabase
+
+    // Plan storage limit, from the size the browser declares (re-checked on complete where there is one).
+    const overQuota = await checkStorageQuota(authorId, declaredSize(body.fileSize));
+    if (overQuota) return overQuota;
     const { signedUrl } = await getSupabaseUploadUrl("book-files", fileKey);
 
     return NextResponse.json({ signedUrl, fileKey, path: fileKey });

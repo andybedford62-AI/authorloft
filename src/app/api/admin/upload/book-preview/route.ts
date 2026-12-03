@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { checkStorageQuota } from "@/lib/storage-quota";
 import { prisma } from "@/lib/db";
 import { PreviewMediaType } from "@prisma/client";
 import { getAdminAuthorIdForApi } from "@/lib/admin-auth";
@@ -92,6 +93,9 @@ export async function POST(req: NextRequest) {
 
   const storagePath = `${userId}/previews/${bookId}/${position}-${slot}-${Date.now()}.${ext}`;
 
+  // Plan storage limit (src/lib/storage-quota.ts)
+  const overQuota = await checkStorageQuota(userId, (file as File).size);
+  if (overQuota) return overQuota;
   const { uploadToSupabaseStorage, ONE_YEAR_CACHE } = await import("@/lib/supabase-storage");
   let fileUrl: string;
   try {

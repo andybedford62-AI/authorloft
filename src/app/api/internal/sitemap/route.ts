@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { prisma } from "@/lib/db";
 import { getBookstoreData } from "@/lib/bookstore";
+import { countListedFounders, FOUNDERS_INDEX_MIN } from "@/lib/founding-members";
 import { COMPARISON_SLUGS } from "@/lib/comparison-data";
 import { LANDING_PAGES } from "@/lib/landing-page-data";
 import { PLATFORM_STATIC_PAGES } from "@/lib/site-pages";
@@ -112,6 +113,11 @@ async function buildPlatformSitemap(host: string): Promise<Entry[]> {
   }
 
   entries.push({ loc: `${base}/author/anthony-bedford`, lastmod: now, changefreq: "monthly", priority: 0.6 });
+
+  // Listed only once enough founders have opted in (the page is noindex until then).
+  if ((await countListedFounders()) >= FOUNDERS_INDEX_MIN) {
+    entries.push({ loc: `${base}/founding-members`, lastmod: now, changefreq: "monthly", priority: 0.6 });
+  }
 
   for (const d of resourceDownloads) {
     entries.push({ loc: `${base}/resources/${d.slug}`, lastmod: d.updatedAt, changefreq: "monthly", priority: 0.65 });

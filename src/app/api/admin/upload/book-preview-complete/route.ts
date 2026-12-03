@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { checkStorageQuota, declaredSize } from "@/lib/storage-quota";
 import { prisma } from "@/lib/db";
 import { PreviewMediaType } from "@prisma/client";
 import { deleteFromSupabaseStorage } from "@/lib/supabase-storage";
@@ -60,6 +61,15 @@ export async function POST(req: NextRequest) {
 
     // Replacing a file leaves the old object orphaned in the bucket otherwise.
     const previousKey = slot === "media" ? existing?.fileKey : existing?.thumbnailFileKey;
+
+    // Plan storage limit with the real size (new files only; see book-file-complete).
+    if (!previousKey) {
+      const overQuota = await checkStorageQuota(authorId, 0);
+      if (overQuota) {
+        await deleteFromSupabaseStorage("book-previews", fileKey).catch(() => {});
+        return overQuota;
+      }
+    }
     if (previousKey && previousKey !== fileKey) {
       deleteFromSupabaseStorage("book-previews", previousKey).catch((e) =>
         console.error("[book-preview-complete] Failed to delete replaced file:", e)

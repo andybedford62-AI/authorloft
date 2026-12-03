@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { checkStorageQuota } from "@/lib/storage-quota";
 import { prisma } from "@/lib/db";
 import { authorizePressKit } from "@/lib/press-kit-auth";
 import { enforceRateLimit } from "@/lib/api-rate-limit";
@@ -44,6 +45,9 @@ export async function POST(req: NextRequest, { params }: Ctx) {
     const raw = Buffer.from(await file.arrayBuffer());
     const { buffer, contentType, ext } = await optimizeImageForWeb(raw, file.type, { maxDimension: 3000 });
 
+    // Plan storage limit (src/lib/storage-quota.ts)
+    const overQuota = await checkStorageQuota(auth.authorId, (file as File).size);
+    if (overQuota) return overQuota;
     const { uploadToSupabaseStorage, ONE_YEAR_CACHE } = await import("@/lib/supabase-storage");
     const url = await uploadToSupabaseStorage(
       "book-covers", `${auth.authorId}/press-kit/${auth.bookId}-${Date.now()}.${ext}`, buffer, contentType, ONE_YEAR_CACHE,

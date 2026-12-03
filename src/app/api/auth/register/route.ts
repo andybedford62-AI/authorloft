@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { captchaAppliesToHost, verifyTurnstile, CAPTCHA_FAILED_MESSAGE } from "@/lib/turnstile";
 import { randomBytes } from "crypto";
 import { prisma } from "@/lib/db";
 import { hashPassword } from "@/lib/auth";
@@ -59,7 +60,15 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json();
-    const { name, email, password, slug: rawSlug, termsAccepted, inviteCode } = body;
+    const { name, email, password, slug: rawSlug, termsAccepted, inviteCode, turnstileToken } = body;
+
+    // ── Captcha (Cloudflare Turnstile) ──────────────────────────────────────
+    if (captchaAppliesToHost(req.headers.get("host"))) {
+      const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+      if (!(await verifyTurnstile(turnstileToken, ip))) {
+        return NextResponse.json({ error: CAPTCHA_FAILED_MESSAGE, field: "captcha" }, { status: 400 });
+      }
+    }
 
     // ── Beta mode invite-code check ─────────────────────────────────────────
     const sysConfig = await prisma.systemConfig.findUnique({

@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { sendMail } from "@/lib/mailer";
+import { enforceRateLimit } from "@/lib/api-rate-limit";
+import { captchaAppliesToHost, verifyTurnstile, CAPTCHA_FAILED_MESSAGE } from "@/lib/turnstile";
 
 function esc(s: string): string {
   return s
@@ -22,8 +24,22 @@ function safeHref(url: string): string {
 
 export async function POST(req: NextRequest) {
   try {
+    // Per-IP limit on top of the per-sender limit below (the sender email is
+    // typed by the visitor, so on its own it is easy to get round).
+    const limited = await enforceRateLimit(req, { bucket: "author-contact", maxRequests: 10, windowSeconds: 3600 });
+    if (limited) return limited;
+
     const body = await req.json();
-    const { domain, name, email, website, subject, message } = body;
+    const { domain, name, email, website, subject, message, turnstileToken } = body;
+
+    // Captcha on *.authorloft.com; author custom domains aren't registered
+    // with Turnstile, so there the rate limits above and below apply.
+    if (captchaAppliesToHost(req.headers.get("host"))) {
+      const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+      if (!(await verifyTurnstile(turnstileToken, ip))) {
+        return NextResponse.json({ error: CAPTCHA_FAILED_MESSAGE }, { status: 400 });
+      }
+    }
 
     // ── Validate ──────────────────────────────────────────────────────────────
     if (!domain || !name?.trim() || !email?.trim() || !message?.trim()) {

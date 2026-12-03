@@ -9,6 +9,7 @@ import {
   Loader2, Check, ArrowRight, ArrowLeft, Eye, EyeOff, KeyRound, AlertTriangle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { TurnstileWidget, useCaptcha } from "@/components/turnstile-widget";
 import { Input } from "@/components/ui/input";
 import { sanitize } from "@/lib/sanitize";
 import { rememberGoogleTermsAccepted } from "@/lib/google-terms";
@@ -94,6 +95,7 @@ function RegisterPageInner() {
   // Step 0 fields
   const [inviteCode,      setInviteCode]      = useState("");
   const [inviteError,     setInviteError]     = useState("");
+  const captcha = useCaptcha();
 
   // Step 1 fields
   const [name,            setName]            = useState("");
@@ -158,6 +160,7 @@ function RegisterPageInner() {
           email: email.toLowerCase().trim(),
           password,
           termsAccepted,
+          turnstileToken: captcha.token ?? undefined,
           ...(betaMode && { inviteCode: inviteCode.trim().toUpperCase() }),
         }),
       });
@@ -166,6 +169,7 @@ function RegisterPageInner() {
       if (!res.ok) {
         if (data.field === "inviteCode") { setStep(0); setInviteError(data.error); }
         else setStep1Error(data.error || "Registration failed. Please try again.");
+        captcha.reset();
         setSubmitting(false);
         return;
       }
@@ -507,10 +511,14 @@ function RegisterPageInner() {
                   </p>
                 )}
 
+                {captcha.needed && (
+                  <TurnstileWidget onToken={captcha.setToken} resetKey={captcha.resetKey} className="flex justify-center" />
+                )}
+
                 <Button
                   type="submit"
                   size="lg"
-                  disabled={submitting || !termsAccepted}
+                  disabled={submitting || !termsAccepted || !captcha.ready}
                   className="w-full mt-2"
                   style={authPrimaryStyle}
                 >

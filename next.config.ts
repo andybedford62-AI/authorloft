@@ -13,7 +13,7 @@ const ContentSecurityPolicy = [
   // Next.js App Router requires unsafe-inline + unsafe-eval for hydration scripts
   // Google Ads (gtag.js) conversion tracking — googletagmanager.com loads gtag.js itself;
   // googleads.g.doubleclick.net loads a separate view-through-conversion script
-  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://js.stripe.com https://www.googletagmanager.com https://googleads.g.doubleclick.net https://in.heycatch.ai",
+  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://js.stripe.com https://www.googletagmanager.com https://googleads.g.doubleclick.net https://in.heycatch.ai https://challenges.cloudflare.com",
   "style-src 'self' 'unsafe-inline'",
   // Supabase storage (covers any project ref), Google user avatars, Stripe branding
   // Google Ads conversion pixel (googletagmanager.com's own image-beacon fallback, plus doubleclick.net)
@@ -33,7 +33,7 @@ const ContentSecurityPolicy = [
   // 2026, and what every Spotify track did until this was caught: the code
   // called Spotify embeddable but this directive never allowed its frame, so
   // the "Play" button opened a Now-Playing panel with nothing in it.
-  "frame-src https://js.stripe.com https://hooks.stripe.com https://checkout.stripe.com https://www.youtube-nocookie.com https://www.youtube.com https://player.vimeo.com https://open.spotify.com",
+  "frame-src https://js.stripe.com https://hooks.stripe.com https://checkout.stripe.com https://www.youtube-nocookie.com https://www.youtube.com https://player.vimeo.com https://open.spotify.com https://challenges.cloudflare.com",
   "media-src 'self' https://*.supabase.co https://*.amazonaws.com",
   "object-src 'none'",
   "base-uri 'self'",

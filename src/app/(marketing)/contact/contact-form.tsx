@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, useEffect } from "react";
 import { Send, Check, Mail } from "lucide-react";
 import { MarketingPageHeader } from "@/components/marketing/marketing-page-header";
+import { TurnstileWidget, useCaptcha } from "@/components/turnstile-widget";
 
 type SupportEmailOption = { id: string; label: string; email: string; description: string | null };
 
@@ -17,6 +18,7 @@ export function ContactForm() {
   const [sent,            setSent]            = useState(false);
   const [error,           setError]           = useState("");
   const [supportEmails,   setSupportEmails]   = useState<SupportEmailOption[]>([]);
+  const captcha = useCaptcha();
 
   useEffect(() => {
     fetch("/api/public/support-emails")
@@ -39,7 +41,7 @@ export function ContactForm() {
       const res = await fetch("/api/marketing/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, supportEmailId: supportEmailId || null, subject, message }),
+        body: JSON.stringify({ name, email, supportEmailId: supportEmailId || null, subject, message, turnstileToken: captcha.token ?? undefined }),
       });
 
       if (res.ok) {
@@ -47,6 +49,7 @@ export function ContactForm() {
       } else {
         const d = await res.json().catch(() => ({}));
         setError(d.error || "Something went wrong. Please try again.");
+        captcha.reset();
       }
     } catch {
       setError("Something went wrong. Please try again.");
@@ -185,9 +188,11 @@ export function ContactForm() {
               />
             </div>
 
+            {captcha.needed && <TurnstileWidget onToken={captcha.setToken} resetKey={captcha.resetKey} theme="dark" />}
+
             <button
               type="submit"
-              disabled={sending}
+              disabled={sending || !captcha.ready}
               className="inline-flex items-center gap-2 px-6 py-2.5 rounded-[6px] bg-[#d6a94a] hover:bg-[#e2bc6e] text-[#16233d] text-sm font-semibold transition-colors disabled:opacity-60"
             >
               {sending ? "Sending…" : <><Send className="h-4 w-4" /> Send Message</>}

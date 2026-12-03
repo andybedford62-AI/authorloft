@@ -248,7 +248,7 @@ function FileUploadWidget({
       const urlRes = await fetch("/api/admin/upload/book-file-url", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ itemId: item.id, fileName: file.name }),
+        body: JSON.stringify({ itemId: item.id, fileName: file.name, fileSize: file.size }),
       });
 
       if (!urlRes.ok) {

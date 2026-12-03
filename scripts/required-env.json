@@ -36,7 +36,10 @@
 
     { "name": "GEMINI_API_KEY", "purpose": "Google Gemini API key — AI assist features" },
 
-    { "name": "SUPER_ADMIN_EMAIL", "purpose": "Where contact-form / admin escalations are delivered" }
+    { "name": "SUPER_ADMIN_EMAIL", "purpose": "Where contact-form / admin escalations are delivered" },
+
+    { "name": "NEXT_PUBLIC_TURNSTILE_SITE_KEY", "purpose": "Cloudflare Turnstile widget key (hostname authorloft.com) — captcha on sign-up and contact forms" },
+    { "name": "TURNSTILE_SECRET_KEY", "purpose": "Cloudflare Turnstile secret — server check of the captcha token. Missing = every sign-up and contact form is rejected." }
   ],
 
   "optional": [

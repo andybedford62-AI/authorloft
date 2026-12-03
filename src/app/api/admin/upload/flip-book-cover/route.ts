@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { checkStorageQuota } from "@/lib/storage-quota";
 import nodePath from "path";
 import fs from "fs/promises";
 import { getAdminAuthorIdForApi } from "@/lib/admin-auth";
@@ -60,6 +61,9 @@ export async function POST(req: NextRequest) {
   let fileKey: string | null = null;
 
   if (SUPABASE_CONFIGURED) {
+    // Plan storage limit (src/lib/storage-quota.ts)
+    const overQuota = await checkStorageQuota(authorId, (file as File).size);
+    if (overQuota) return overQuota;
     const { uploadToSupabaseStorage, ONE_YEAR_CACHE } = await import("@/lib/supabase-storage");
     fileKey = `${authorId}/covers/${filename}`;
     try {

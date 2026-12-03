@@ -203,7 +203,7 @@ export function ArcTab({ bookId, bookTitle }: ArcTabProps) {
       const urlRes = await fetch("/api/admin/upload/arc-file-url", {
         method: "POST",
         headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken },
-        body: JSON.stringify({ arcId, bookId, fileName: item.file.name }),
+        body: JSON.stringify({ arcId, bookId, fileName: item.file.name, fileSize: item.file.size }),
       });
 
       if (!urlRes.ok) {

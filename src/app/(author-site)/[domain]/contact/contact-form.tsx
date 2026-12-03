@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { CheckCircle, Loader2, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { TurnstileWidget, useCaptcha } from "@/components/turnstile-widget";
 
 interface Props {
   domain:      string;
@@ -25,6 +26,7 @@ const CONTACT_REASONS = [
 export function ContactForm({ domain, accentColor }: Props) {
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
   const [errorMsg, setErrorMsg] = useState("");
+  const captcha = useCaptcha();
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -39,6 +41,7 @@ export function ContactForm({ domain, accentColor }: Props) {
       subject: (form.elements.namedItem("subject") as HTMLSelectElement).value.trim() || undefined,
       website: (form.elements.namedItem("website") as HTMLInputElement).value.trim() || undefined,
       message: (form.elements.namedItem("message") as HTMLTextAreaElement).value.trim(),
+      turnstileToken: captcha.token ?? undefined,
     };
 
     try {
@@ -53,6 +56,7 @@ export function ContactForm({ domain, accentColor }: Props) {
       if (!res.ok) {
         setErrorMsg(json.error || "Something went wrong. Please try again.");
         setStatus("error");
+        captcha.reset();
       } else {
         setStatus("success");
       }
@@ -176,9 +180,11 @@ export function ContactForm({ domain, accentColor }: Props) {
           </p>
         )}
 
+        {captcha.needed && <TurnstileWidget onToken={captcha.setToken} resetKey={captcha.resetKey} />}
+
         <button
           type="submit"
-          disabled={status === "loading"}
+          disabled={status === "loading" || !captcha.ready}
           className="w-full flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
           style={{ backgroundColor: accentColor }}
         >

@@ -13,6 +13,14 @@ line rather than listing every commit.
 
 ---
 
+## December 3, 2026 (later) — Captcha, plan storage limits, Founding Members page (on dev, not yet in prod)
+
+- **Cloudflare Turnstile captcha** on email sign-up, the marketing contact form and author-site contact forms on `*.authorloft.com` (`src/lib/turnstile.ts`, `src/components/turnstile-widget.tsx`). Checked server-side and fails closed. Author custom domains skip it (the widget is registered for authorloft.com only); the author-site contact API also gained an IP limit (10 per hour). Needs `NEXT_PUBLIC_TURNSTILE_SITE_KEY` + `TURNSTILE_SECRET_KEY` in Vercel. CSP allows `challenges.cloudflare.com`.
+- **Plan storage limits enforced** (`src/lib/storage-quota.ts`): Free 100 MB, Standard 5 GB, Premium 50 GB, summed from the author's folder in Supabase Storage. Uploads that would go over are refused with a clear message and an upgrade link; nothing stored is ever deleted. Covers the 12 form uploads, the 4 direct-to-storage signed URLs (declared size) and a real-size check after book-file/preview uploads. Super admins are exempt; a failed usage read allows the upload. Decimal units, matching pricing.
+- **Storage usage bar** in Settings ("X of Y used", amber at 80%).
+- **Founding Members page** `/founding-members`: lists Founding Members who opted in through Settings → Marketing Showcase, with their photo or cover, "founding member since", and their approved testimonial if they sent one through /share-your-story. Noindex and out of the sitemap until 3 founders are listed.
+- Tests: `turnstile.test.ts`, `storage-quota.test.ts`.
+
 ## December 3, 2026 — One setup checklist, "Need a hand?", no day-14 delete (in prod)
 
 - **One rule for "set up"** (`src/lib/setup-status.ts`): email verified, bio, photo or logo, contact email, and one book, course or music list (drafts count). Used by the dashboard, the Getting Started page and the admin menu.

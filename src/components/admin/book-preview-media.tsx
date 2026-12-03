@@ -90,7 +90,7 @@ function MediaSlot({
       const startRes = await fetch("/api/admin/upload/book-preview-url", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ bookId, position, slot, fileName: file.name }),
+        body: JSON.stringify({ bookId, position, slot, fileName: file.name, fileSize: file.size }),
       });
       if (!startRes.ok) throw new Error(await errorFrom(startRes, "Could not start the upload."));
       const { signedUrl, fileKey } = await startRes.json();
