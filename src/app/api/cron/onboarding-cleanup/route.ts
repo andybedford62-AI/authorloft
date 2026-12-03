@@ -6,13 +6,15 @@ import { sendOnboardingEarlyReminderEmail, sendOnboardingReminderEmail } from "@
  * GET /api/cron/onboarding-cleanup
  * Called by Vercel Cron nightly (see vercel.json).
  *
- * Three passes:
- *  1. Day-3 early reminder — authors who verified email 3–4 days ago, never added a book,
- *     and haven't had an early reminder sent yet.
- *  2. Day-7 reminder — authors who verified email 7–8 days ago, never added a book,
- *     and haven't had a (day-7) reminder sent yet.
- *  3. Day-14 delete — authors who verified email >14 days ago and still have no books.
- *     Their email + slug are freed for re-signup.
+ * Two passes (authors who haven't added any content yet):
+ *  1. Day-3 early reminder — verified email 3–4 days ago, no early reminder sent yet.
+ *  2. Day-7 reminder — verified email 7–8 days ago, no day-7 reminder sent yet.
+ *
+ * Accounts are never deleted here. A day-14 delete pass was removed Dec 3 2026
+ * (onboarding plan item 7): it had been failing on the ImpersonationLog foreign
+ * key since September, and keeping stalled accounts costs nothing while Andy
+ * follows them up personally. The route name is kept so vercel.json and the
+ * CRON_SECRET setup don't change.
  *
  * Super-admin accounts are always excluded.
  */
@@ -27,7 +29,6 @@ export async function GET(req: NextRequest) {
   const day4  = new Date(now.getTime() - 4  * 24 * 60 * 60 * 1000);
   const day7  = new Date(now.getTime() - 7  * 24 * 60 * 60 * 1000);
   const day8  = new Date(now.getTime() - 8  * 24 * 60 * 60 * 1000);
-  const day14 = new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000);
 
   // ── Pass 1: Send day-3 early reminder ────────────────────────────────────────
   const needsEarlyReminder = await prisma.author.findMany({
@@ -79,19 +80,9 @@ export async function GET(req: NextRequest) {
     reminded++;
   }
 
-  // ── Pass 3: Delete day-14 ghosts ─────────────────────────────────────────────
-  const deleted = await prisma.author.deleteMany({
-    where: {
-      isSuperAdmin:          false,
-      onboardingCompletedAt: null,
-      emailVerified:         { not: null, lt: day14 },
-      books:                 { none: {} },
-    },
-  });
-
   console.log(
-    `[cron/onboarding-cleanup] earlyReminded=${earlyReminded} reminded=${reminded} deleted=${deleted.count}`
+    `[cron/onboarding-cleanup] earlyReminded=${earlyReminded} reminded=${reminded}`
   );
 
-  return NextResponse.json({ ok: true, earlyReminded, reminded, deleted: deleted.count });
+  return NextResponse.json({ ok: true, earlyReminded, reminded });
 }

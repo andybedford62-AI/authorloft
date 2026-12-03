@@ -304,7 +304,7 @@ function OnboardingTab() {
           Ghost Account Management
         </h2>
         <p className="text-xs text-gray-500 mt-1">
-          Verified accounts that have never added a book. Reminder sent at day 7, auto-deleted at day 14.
+          Verified accounts that have never added a book, course or music list. Reminders at day 3 and day 7; never deleted automatically.
         </p>
       </div>
       <GhostUsersPanel />

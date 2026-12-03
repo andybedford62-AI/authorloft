@@ -21,6 +21,7 @@ line rather than listing every commit.
 - **Getting Started leaves the menu once set up** (admin menu plan G); still opens by URL and in Cmd/Ctrl+K.
 - **"Need a hand? Ask us"** on every setup-window screen opens a support ticket (new tab) pre-filled with "Question" / "Help getting set up".
 - Tests: `setup-status.test.ts`.
+- **Stalled accounts are no longer auto-deleted at day 14** (decision, onboarding item 7). The delete step had failed every night since September on the impersonation-log foreign key, so nothing was ever deleted; it's now removed. Day-3 and day-7 reminders stay; the day-7 email no longer says the account "will be automatically removed in 7 days" — it says the account stays open and they can reply to close it.
 
 ## December 2, 2026 — 30-day Standard start / Christmas Special (in prod)
 

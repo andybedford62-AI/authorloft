@@ -247,7 +247,7 @@ Manual (non-metric) status flag shipped Aug 9, 2026 — `Author.isFoundingMember
   - [x] 1 content-first setup window, bio optional; 2 Terms box on Google sign-up; 3 music step in the window; 6 PostHog step events — **in prod Dec 2 2026**
   - [x] 4 one setup checklist (with admin menu G) — **built Dec 3 2026, on staging**
   - [x] 5 "Need a hand? Ask us" link in the setup window — **built Dec 3 2026, on staging**
-  - [ ] 7 decide the day-14 auto-delete (recommended: stop deleting) *(decision)*
+  - [x] 7 day-14 auto-delete — **decided Dec 3 2026: stop deleting**; delete pass removed, day-7 email reworded (on staging)
   - [ ] 8 email the stalled authors — list (8) and text approved Dec 3 2026; Andy sends *(no code)*
 
 ---

@@ -1,6 +1,6 @@
 # Simpler onboarding plan (Dec 2 2026)
 
-Status: **1, 2, 3 and 6 in prod Dec 2 2026; 4 and 5 built Dec 3 2026 (staging); 7 and 8 open.** Andy asked for an easier way for new authors to get up and running, because many get stuck or need help.
+Status: **1, 2, 3 and 6 in prod Dec 2 2026; 4, 5 and 7 built Dec 3 2026 (staging); 8 open.** Andy asked for an easier way for new authors to get up and running, because many get stuck or need help.
 
 ## What the data shows (live DB, Dec 2 2026, 24 non-admin accounts)
 
@@ -76,6 +76,8 @@ A short music step like the course step: list title (required) and one track lin
 - After two to four weeks of signups, we can see which screen loses people instead of guessing.
 
 ### 7. Decide the day-14 clean-up *(decision, then small)*
+
+**Decided Dec 3: stop deleting.** The delete pass had never worked: every night since September it failed on `ImpersonationLog_targetAuthorId_fkey` (4 stalled accounts had been opened by a super admin, and one blocked account stopped the whole `deleteMany`). Removed from `cron/onboarding-cleanup`; the day-3 and day-7 reminders stay; the day-7 email now says the account stays open (reply to close it). Super Admin ghost-account text updated.
 
 Options:
 - **Keep deleting** (fix the job, and count courses and music, not just books), or

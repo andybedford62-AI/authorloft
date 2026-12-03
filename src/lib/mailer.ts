@@ -1151,7 +1151,7 @@ export async function sendOnboardingReminderEmail(to: string, name: string, slug
       `You signed up for AuthorLoft a week ago but haven't added any ${noun}s yet.`,
       `Your site is live at ${publicSiteUrl} — it just needs a ${noun} to really shine.`,
       `Add your first ${noun} here: ${dashboardUrl}`,
-      `If you no longer need your account, you can simply ignore this email and it will be automatically removed in 7 days.`,
+      `Your account stays open, so you can come back to it any time. If you'd rather close it, reply to this email and we'll remove it.`,
       `— The AuthorLoft Team`,
     ].join("\n\n"),
     html: wrapHtml(`Your site is waiting for its first ${noun}`, `
@@ -1179,7 +1179,7 @@ export async function sendOnboardingReminderEmail(to: string, name: string, slug
         Your site: <a href="${publicSiteUrl}" style="color:#1d4ed8;">${publicSiteUrl}</a>
       </p>
       <p style="margin:0;font-size:12px;color:#9ca3af;text-align:center;">
-        If you no longer need your account, simply ignore this email — it will be automatically removed in 7 days.
+        Your account stays open, so you can come back to it any time. If you&rsquo;d rather close it, reply to this email and we&rsquo;ll remove it.
       </p>
     `),
   });

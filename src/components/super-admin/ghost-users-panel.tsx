@@ -228,7 +228,7 @@ export function GhostUsersPanel() {
       )}
 
       <p className="text-xs text-gray-400">
-        Automated cleanup runs nightly at 4am — day-7 reminder, day-14 deletion.
+        Reminders run nightly at 4am UTC (day 3 and day 7). Accounts are not deleted automatically.
       </p>
     </div>
   );
