@@ -14,6 +14,7 @@ import { offerDisplayName, activeOffer, canStartStandardPeriod, formatOfferDate,
 import { getAnnouncementForAuthor } from "@/lib/announcements-server";
 import { getAdminContentCounts } from "@/lib/admin-content-types-server";
 import { CONTENT_TYPES, resolveAdminContentTypes, type ContentType } from "@/lib/admin-content-types";
+import { isAuthorSetUp } from "@/lib/setup-status";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/db";
@@ -56,6 +57,13 @@ export default async function AdminLayout({
         trialPlan:        { select: { name: true } },
         creatorType:      true,
         adminContentTypes: true,
+        // The five setup essentials (src/lib/setup-status.ts)
+        emailVerified:    true,
+        bio:              true,
+        shortBio:         true,
+        profileImageUrl:  true,
+        logoUrl:          true,
+        contactEmail:     true,
       },
     }),
     prisma.planFeatureConfig.findUnique({ where: { id: "singleton" } }),
@@ -98,13 +106,25 @@ export default async function AdminLayout({
   const featureGates = (featureConfig?.gates as Record<string, string>) ?? {};
   // Menu shows only the content types this author creates. A super admin on
   // their own account sees all; while impersonating, they see the author's menu.
+  const contentCounts = await getAdminContentCounts(effectiveAuthorId);
   const contentTypes: ContentType[] = isSuperAdmin && !impersonatedId
     ? [...CONTENT_TYPES]
     : resolveAdminContentTypes({
         creatorType: authorRecord.creatorType,
         chosen:      authorRecord.adminContentTypes,
-        counts:      await getAdminContentCounts(effectiveAuthorId),
+        counts:      contentCounts,
       });
+  // Getting Started leaves the menu once the five essentials are done (also on
+  // a super admin's own account; while impersonating, the author's state).
+  const setUp = isAuthorSetUp({
+    emailVerified:   authorRecord.emailVerified,
+    bio:             authorRecord.bio,
+    shortBio:        authorRecord.shortBio,
+    profileImageUrl: authorRecord.profileImageUrl,
+    logoUrl:         authorRecord.logoUrl,
+    contactEmail:    authorRecord.contactEmail,
+    contentCount:    contentCounts.books + contentCounts.courses + contentCounts.music,
+  });
   const adminTheme   = (authorRecord.adminTheme === "dark" ? "dark" : "light") as "dark" | "light";
 
   const bg = {
@@ -167,6 +187,7 @@ export default async function AdminLayout({
           featureGates={featureGates}
           adminTheme={adminTheme}
           contentTypes={contentTypes}
+          hideGettingStarted={setUp}
           bg={{ header: bg.header, headerBorder: bg.headerBorder }}
         >
           {children}

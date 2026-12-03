@@ -11,13 +11,16 @@ type Props = {
   authorName: string;
   authorEmail: string;
   supportEmails: SupportEmailOption[];
+  /** Pre-filled values, e.g. from the setup window's "Need a hand?" link. */
+  initialType?: "ISSUE" | "ENHANCEMENT" | "QUESTION";
+  initialSubject?: string;
 };
 
-export function ContactSupportForm({ authorName, authorEmail, supportEmails }: Props) {
+export function ContactSupportForm({ authorName, authorEmail, supportEmails, initialType = "ISSUE", initialSubject = "" }: Props) {
   const [supportEmailId, setSupportEmailId] = useState(supportEmails[0]?.id ?? "");
   const router = useRouter();
-  const [type,           setType]           = useState<"ISSUE" | "ENHANCEMENT" | "QUESTION">("ISSUE");
-  const [subject,        setSubject]        = useState("");
+  const [type,           setType]           = useState<"ISSUE" | "ENHANCEMENT" | "QUESTION">(initialType);
+  const [subject,        setSubject]        = useState(initialSubject);
   const [message,        setMessage]        = useState("");
   const [sending,        setSending]        = useState(false);
   const [sent,           setSent]           = useState(false);

@@ -168,7 +168,7 @@ Since B, the super admin menu shows on its own (Platform mode), so this is about
 
 `docs/CHANGELOG.md`, `docs/FEATURE_BACKLOG.md` (move E to Shipped), work log. No Help Centre or `/features` changes (super admin only).
 
-## G. Hide Getting Started once the author is set up (planned Dec 2 2026, not built)
+## G. Hide Getting Started once the author is set up (built Dec 3 2026 with onboarding item 4; on staging)
 
 ### What exists today
 

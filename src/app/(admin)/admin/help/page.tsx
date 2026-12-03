@@ -6,7 +6,18 @@ import { HelpSupportTabs } from "./help-support-tabs";
 
 export const dynamic = "force-dynamic";
 
-export default async function HelpPage() {
+// Fixed topics only: the URL picks a preset, it never supplies the text itself.
+const TOPIC_PRESETS = {
+  setup: { type: "QUESTION", subject: "Help getting set up" },
+} as const;
+
+export default async function HelpPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ topic?: string }>;
+}) {
+  const { topic } = await searchParams;
+  const preset = topic === "setup" ? TOPIC_PRESETS.setup : null;
   const authorId = await getAdminAuthorId();
 
   const [author, supportEmails, tickets] = await Promise.all([
@@ -45,6 +56,8 @@ export default async function HelpPage() {
         authorName={author?.name ?? ""}
         authorEmail={author?.email ?? ""}
         supportEmails={supportEmails}
+        initialType={preset?.type}
+        initialSubject={preset?.subject}
       />
 
       {tickets.length > 0 && (

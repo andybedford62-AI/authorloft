@@ -128,6 +128,8 @@ export const ADMIN_BOTTOM_ITEMS: NavItem[] = [
   { href: "/admin/help",         label: "Help & Support", icon: HelpCircle },
 ];
 
+const GETTING_STARTED_HREF = "/admin/getting-started";
+
 /** Where "+ Add Courses or Music" and Settings → What do you create? live. */
 export const CONTENT_TYPES_SETTINGS_HREF = "/admin/settings?tab=account#content-types";
 
@@ -164,8 +166,11 @@ export function buildAdminNav(opts: {
   planTier:     string;
   featureGates: Record<string, string>;
   isSuperAdmin: boolean;
+  /** The author has done the five setup essentials (src/lib/setup-status.ts):
+   *  Getting Started leaves the menu but stays in search. */
+  hideGettingStarted?: boolean;
 }): AdminNav {
-  const { contentTypes, planTier, featureGates, isSuperAdmin } = opts;
+  const { contentTypes, planTier, featureGates, isSuperAdmin, hideGettingStarted = false } = opts;
 
   const build = (items: NavItem[]): BuiltNavItem[] => {
     const built = items
@@ -176,7 +181,8 @@ export function buildAdminNav(opts: {
           ...it,
           requiredTier,
           locked: !isSuperAdmin && !canAccessFeature(key, planTier, featureGates),
-          inMenu: !it.contentType || contentTypes.includes(it.contentType),
+          inMenu: (!it.contentType || contentTypes.includes(it.contentType))
+            && !(hideGettingStarted && it.href === GETTING_STARTED_HREF),
         };
       })
       .filter((it) => it.requiredTier !== "DISABLED");

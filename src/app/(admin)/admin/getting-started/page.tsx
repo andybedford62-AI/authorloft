@@ -4,6 +4,8 @@ import { prisma } from "@/lib/db";
 import { getBookCompletionSummary } from "@/lib/book-completeness";
 import { ArrowRight, ExternalLink } from "lucide-react";
 import { getAuthorBaseUrl } from "@/lib/site-url";
+import { setupEssentials } from "@/lib/setup-status";
+import { resolveAdminContentTypes } from "@/lib/admin-content-types";
 
 // ── Types ───────────────────────────────────────────────────────────────────
 
@@ -28,7 +30,7 @@ async function getData(authorId: string) {
     prisma.author.findUnique({
       where:  { id: authorId },
       select: {
-        slug: true, customDomain: true, emailVerified: true, creatorType: true,
+        slug: true, customDomain: true, emailVerified: true, creatorType: true, adminContentTypes: true,
         bio: true, shortBio: true, profileImageUrl: true, logoUrl: true, tagline: true,
         customAccentColor: true,
         contactEmail: true, linkedinUrl: true, youtubeUrl: true, facebookUrl: true,
@@ -59,14 +61,25 @@ export default async function GettingStartedPage() {
   const authorId = await getAdminAuthorId();
   const { author, books, courseCount, musicCount } = await getData(authorId);
 
-  // "both" is a legacy value from before the Music option existed; treat it like "book".
-  const wantsCourse = author?.creatorType === "course";
-  const wantsMusic  = author?.creatorType === "music";
-  const wantsBook   = !wantsCourse && !wantsMusic;
-
   const hasBook   = books.length > 0;
-  const hasCourse = courseCount > 0;
-  const hasMusic  = musicCount > 0;
+
+  // The five essentials — same rule as the dashboard card and the admin menu.
+  // The "Add your first …" link follows the menu's content types.
+  const contentTypes = resolveAdminContentTypes({
+    creatorType: author?.creatorType,
+    chosen:      author?.adminContentTypes ?? [],
+    counts:      { books: books.length, courses: courseCount, music: musicCount },
+  });
+  const essentials = setupEssentials({
+    emailVerified:   author?.emailVerified,
+    bio:             author?.bio,
+    shortBio:        author?.shortBio,
+    profileImageUrl: author?.profileImageUrl,
+    logoUrl:         author?.logoUrl,
+    contactEmail:    author?.contactEmail,
+    contentCount:    books.length + courseCount + musicCount,
+  }, contentTypes);
+  const setUp = essentials.every((e) => e.done);
   const incompleteBookCount = books.filter((b) => !getBookCompletionSummary({
     coverImageUrl:        b.coverImageUrl,
     description:          b.description,
@@ -81,29 +94,14 @@ export default async function GettingStartedPage() {
 
   const sections: Section[] = [
     {
-      key: "account", title: "Account",
-      subtitle: "Required before anything else works",
-      items: [
-        {
-          label: "Verify your email address", done: !!author?.emailVerified,
-          hint: "Check your inbox for the verification link", href: null,
-        },
-      ],
+      key: "essentials", title: "Essentials",
+      subtitle: "These five make your site complete. Everything below is optional.",
+      items: essentials.map(({ label, hint, href, done }) => ({ label, hint, href, done })),
     },
     {
       key: "profile", title: "Profile & Branding",
-      subtitle: "What readers see about you",
+      subtitle: "Optional — more of what visitors see about you",
       items: [
-        {
-          label: "Add a profile photo or logo",
-          done: !!(author?.profileImageUrl || author?.logoUrl),
-          hint: "Shown on your homepage and About page", href: "/admin/branding",
-        },
-        {
-          label: "Write your bio",
-          done: !!(author?.bio?.trim() || author?.shortBio?.trim()),
-          hint: "Tell readers who you are and what you write", href: "/admin/branding",
-        },
         {
           label: "Add a tagline",
           done: !!author?.tagline?.trim(),
@@ -117,42 +115,22 @@ export default async function GettingStartedPage() {
         },
       ],
     },
+    ...(hasBook ? [{
+      key: "catalog", title: "Your Books",
+      subtitle: "Optional — what makes a book page ready to sell",
+      items: [{
+        label: incompleteBookCount === 0
+          ? "Book details complete"
+          : `Finish book details (${incompleteBookCount} book${incompleteBookCount === 1 ? "" : "s"} need${incompleteBookCount === 1 ? "s" : ""} more)`,
+        done: incompleteBookCount === 0,
+        hint: "Every book needs a cover, a description, and a way to buy it (or a pre-order wishlist)",
+        href: "/admin/books",
+      }],
+    }] : []),
     {
-      key: "catalog", title: wantsMusic ? "Your First Music List / Album" : wantsCourse && !wantsBook ? "Your First Course" : "Your First Book",
-      subtitle: "The thing readers actually came for",
+      key: "contact", title: "Social Profiles",
+      subtitle: "Optional — where visitors can follow you elsewhere",
       items: [
-        ...(wantsBook ? [
-          {
-            label: "Add your first book", done: hasBook,
-            hint: "Title and a cover are enough to start", href: "/admin/books/new",
-          },
-          ...(hasBook ? [{
-            label: incompleteBookCount === 0
-              ? "Book details complete"
-              : `Finish book details (${incompleteBookCount} book${incompleteBookCount === 1 ? "" : "s"} need${incompleteBookCount === 1 ? "s" : ""} more)`,
-            done: incompleteBookCount === 0,
-            hint: "Every book needs a cover, a description, and a way to buy it (or a pre-order wishlist)",
-            href: "/admin/books",
-          }] : []),
-        ] : []),
-        ...(wantsCourse ? [{
-          label: "Add your first course", done: hasCourse,
-          hint: "A title and one module is enough to start", href: "/admin/courses/new",
-        }] : []),
-        ...(wantsMusic ? [{
-          label: "Add your first music list / album", done: hasMusic,
-          hint: "Paste links to tracks — a title is enough to start", href: "/admin/music/new",
-        }] : []),
-      ],
-    },
-    {
-      key: "contact", title: "Contact & Social",
-      subtitle: "How readers reach you and follow you elsewhere",
-      items: [
-        {
-          label: "Add a contact email", done: !!author?.contactEmail?.trim(),
-          hint: "Shown on your Contact page", href: "/admin/branding",
-        },
         {
           label: "Link at least one social profile", done: hasSocial,
           hint: "LinkedIn, YouTube, Facebook, X/Twitter, or Instagram", href: "/admin/branding",
@@ -218,7 +196,7 @@ export default async function GettingStartedPage() {
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Getting Started</h1>
           <p className="text-gray-500 text-sm mt-1">
-            Everything you can set up on your author site — required steps first, the rest is optional and can be done any time.
+            Everything you can set up on your site. The five essentials come first; the rest is optional and can be done any time.
           </p>
         </div>
         {siteUrl && (
@@ -230,6 +208,12 @@ export default async function GettingStartedPage() {
           </a>
         )}
       </div>
+
+      {setUp && (
+        <div className="bg-green-50 border border-green-200 rounded-xl px-5 py-3 text-sm text-green-800">
+          You&apos;re set up. This page has left your menu; find it again any time with search (Cmd/Ctrl+K).
+        </div>
+      )}
 
       {/* Overall progress */}
       <div className="bg-white rounded-xl border border-gray-200 p-5">

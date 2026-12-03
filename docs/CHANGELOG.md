@@ -13,6 +13,15 @@ line rather than listing every commit.
 
 ---
 
+## December 3, 2026 — One setup checklist + "Need a hand?" (on staging)
+
+- **One rule for "set up"** (`src/lib/setup-status.ts`): email verified, bio, photo or logo, contact email, and one book, course or music list (drafts count). Used by the dashboard, the Getting Started page and the admin menu.
+- **Dashboard "Finish setting up" card** lists only the essentials still missing, each with a "Do it" link, and stays until all five are done (it used to disappear after the first book even with no bio). Replaces the setup window's fallback card and the dashboard's unused required list; the "Next steps" card is unchanged. PostHog `onboardingComplete` now uses the same rule.
+- **Getting Started:** "Essentials" section at the top, everything else marked optional; "Add your first …" follows the menu's content types instead of the sign-up choice; a "You're set up" line once done.
+- **Getting Started leaves the menu once set up** (admin menu plan G); still opens by URL and in Cmd/Ctrl+K.
+- **"Need a hand? Ask us"** on every setup-window screen opens a support ticket (new tab) pre-filled with "Question" / "Help getting set up".
+- Tests: `setup-status.test.ts`.
+
 ## December 2, 2026 — 30-day Standard start / Christmas Special (in prod)
 
 - **Now the normal sign-up process, always on:** every new account starts with 30 days of Standard, then Free. The holiday name has its own end date (Christmas Special until Jan 6 2027) and the promo returns to the plain "30-day Standard start" in navy and gold by itself. Super Admin panel reorganised (free days, optional stop date, holiday name + end date). Terms section reworded for every new account.

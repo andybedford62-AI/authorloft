@@ -4,6 +4,8 @@ import { prisma } from "@/lib/db";
 import { DashboardTracker } from "@/components/admin/dashboard-tracker";
 import { OnboardingController } from "@/components/admin/onboarding-controller";
 import { formatOfferDate } from "@/lib/standard-start";
+import { isAuthorSetUp, setupEssentials } from "@/lib/setup-status";
+import { resolveAdminContentTypes } from "@/lib/admin-content-types";
 import { NextStepsCard } from "@/components/admin/next-steps-card";
 import {
   Users, ShoppingBag, TrendingUp,
@@ -213,7 +215,7 @@ export default async function DashboardPage() {
   const authorId = await getAdminAuthorId();
   const graceNotice = await getPlanGraceNotice(authorId).catch(() => null);
 
-  const [data, authorMeta, customPages, courseCount, musicCount, contentPresence] = await Promise.all([
+  const [data, authorMeta, customPages, courseCount, musicCount, contentPresence, allBookCount] = await Promise.all([
     getDashboardData(authorId),
     prisma.author.findUnique({
       where: { id: authorId },
@@ -225,9 +227,13 @@ export default async function DashboardPage() {
         emailVerified: true,
         email: true,
         profileImageUrl: true,
+        logoUrl: true,
         bio: true,
+        shortBio: true,
+        contactEmail: true,
         onboardingCompletedAt: true,
         creatorType: true,
+        adminContentTypes: true,
         trialEndsAt: true,
         trialStartsAt: true,
         standardStartUsedAt: true,
@@ -265,49 +271,19 @@ export default async function DashboardPage() {
     prisma.course.count({ where: { authorId, kind: "COURSE" } }),
     prisma.course.count({ where: { authorId, kind: "MUSIC" } }),
     getAuthorContentPresence(authorId),
+    // All books, drafts included — the setup rule counts drafts.
+    prisma.book.count({ where: { authorId } }),
   ]);
 
   // ── Setup checklist state ────────────────────────────────────────────────
-  // Bio alone satisfies "complete profile" — photo is optional since new onboarding flow
-  const hasProfile     = !!authorMeta?.bio;
   const hasBook        = data.books.length > 0;
-  const hasCourse      = courseCount > 0;
-  const hasMusic       = musicCount > 0;
   const hasStripe      = !!authorMeta?.stripeConnectOnboarded;
   const hasFile        = !!(authorMeta?.books?.[0]?.directSaleItems?.length);
   const salesEnabled   = !!authorMeta?.plan?.salesEnabled;
 
-  // "both" is a legacy value from before the Music option existed; treat it like "book".
-  const wantsCourse = authorMeta?.creatorType === "course";
-  const wantsMusic  = authorMeta?.creatorType === "music";
-  const firstContentStep = wantsMusic
-    ? { done: hasMusic, label: "Add your first music list / album", hint: "Paste links to tracks — a title is enough to start", href: "/admin/music/new" }
-    : wantsCourse
-    ? { done: hasCourse, label: "Add your first course", hint: "A title and one module is enough to start", href: "/admin/courses/new" }
-    : { done: hasBook, label: "Add your first book", hint: "Upload a cover, description, and set your price", href: "/admin/books/new" };
-
+  // "Next steps" (optional, after the first book). The required setup steps
+  // live in src/lib/setup-status.ts and the "Finish setting up" card.
   const checklistSteps = [
-    {
-      done: !!authorMeta?.emailVerified,
-      label: "Verify your email address",
-      hint: "Check your inbox for the verification link",
-      href: null,
-      optional: false,
-    },
-    {
-      done: hasProfile,
-      label: "Complete your profile",
-      hint: "Add a photo and bio so readers can find you",
-      href: "/admin/branding",
-      optional: false,
-    },
-    {
-      done: firstContentStep.done,
-      label: firstContentStep.label,
-      hint: firstContentStep.hint,
-      href: firstContentStep.href,
-      optional: false,
-    },
     {
       // Trivially "done" before any book exists — the pre-first-book onboarding
       // modal/checklist already owns that message, this one picks up after.
@@ -335,10 +311,28 @@ export default async function DashboardPage() {
     },
   ];
 
-  const requiredSteps   = checklistSteps.filter((s) => !s.optional);
   const optionalSteps   = checklistSteps.filter((s) => s.optional);
-  const completedCount  = requiredSteps.filter((s) => s.done).length;
-  const allDone         = completedCount === requiredSteps.length;
+
+  // The five setup essentials (src/lib/setup-status.ts) — same rule as the
+  // Getting Started page and the admin menu.
+  const setupInput = {
+    emailVerified:   authorMeta?.emailVerified,
+    bio:             authorMeta?.bio,
+    shortBio:        authorMeta?.shortBio,
+    profileImageUrl: authorMeta?.profileImageUrl,
+    logoUrl:         authorMeta?.logoUrl,
+    contactEmail:    authorMeta?.contactEmail,
+    contentCount:    allBookCount + courseCount + musicCount,
+  };
+  const allDone = isAuthorSetUp(setupInput);
+  const missingEssentials = setupEssentials(
+    setupInput,
+    resolveAdminContentTypes({
+      creatorType: authorMeta?.creatorType,
+      chosen:      authorMeta?.adminContentTypes ?? [],
+      counts:      { books: allBookCount, courses: courseCount, music: musicCount },
+    }),
+  ).filter((e) => !e.done && e.key !== "email"); // unverified email has its own banner below
 
   const coursesEnabled = !!authorMeta?.plan?.coursesEnabled;
   const bundlesEnabled = !!authorMeta?.plan?.bundlesEnabled;
@@ -359,15 +353,12 @@ export default async function DashboardPage() {
         bookCount={data.totalBooks}
         planTier={data.planTier}
       />
-      {/* Onboarding flow — modal + fallback checklist — shown until first book created */}
-      {!authorMeta?.onboardingCompletedAt && (
+      {/* Setup window (until the first content) + "Finish setting up" card (until the five essentials are done) */}
+      {(!authorMeta?.onboardingCompletedAt || missingEssentials.length > 0) && (
         <OnboardingController
           authorSlug={authorMeta?.slug ?? ""}
-          hasBio={hasProfile}
-          hasBook={hasBook}
-          hasCourse={courseCount > 0}
-          hasMusic={musicCount > 0}
-          creatorType={authorMeta?.creatorType}
+          missing={missingEssentials}
+          modalAvailable={!authorMeta?.onboardingCompletedAt}
           standardUntil={
             // Standard-start promo: say the end date on the first screen.
             authorMeta?.trialEndsAt && authorMeta.trialStartsAt && authorMeta.standardStartUsedAt

@@ -1,6 +1,6 @@
 # Simpler onboarding plan (Dec 2 2026)
 
-Status: **1, 2, 3 and 6 built Dec 2 2026 (on staging); 4, 5, 7, 8 open.** Andy asked for an easier way for new authors to get up and running, because many get stuck or need help.
+Status: **1, 2, 3 and 6 in prod Dec 2 2026; 4 and 5 built Dec 3 2026 (staging); 7 and 8 open.** Andy asked for an easier way for new authors to get up and running, because many get stuck or need help.
 
 ## What the data shows (live DB, Dec 2 2026, 24 non-admin accounts)
 
@@ -55,11 +55,15 @@ A short music step like the course step: list title (required) and one track lin
 
 ### 4. One setup checklist *(small; combine with G)*
 
+**Built Dec 3:** `src/lib/setup-status.ts` (`setupEssentials`, `isAuthorSetUp`) is the one rule. The dashboard's "Finish setting up" card (`onboarding-controller.tsx`) lists only the missing essentials and stays until all five are done (not dismissible; "Resume setup" only before the first content). Getting Started has an "Essentials" section at the top; its "Add your first …" link follows the menu's content types. Getting Started leaves the menu once set up (plan G). PostHog `onboardingComplete` now uses the same rule.
+
 - One rule for "set up" (the five essentials in section G of `ADMIN_MENU_SIMPLIFICATION_PLAN.md`: email verified, bio, photo or logo, contact email, one content item).
 - The dashboard shows one card with only the essentials still missing, each with a "Do it" link; optional items stay on the Getting Started page.
 - Replaces the wizard's fallback card and the dashboard's separate required list. The "Next steps" card for book details, Stripe and files stays as is.
 
 ### 5. "Need a hand?" in the wizard *(small)*
+
+**Built Dec 3:** "Need a hand? Ask us" on every setup-window screen opens `/admin/help?tab=contact&topic=setup` in a new tab; the support form starts as type Question, subject "Help getting set up". Only that fixed preset can be chosen by URL.
 
 - A link on every wizard screen: **Need a hand? Ask us** → opens a support ticket form with "Help getting set up" filled in (Support Tickets already exist).
 - Turns the help you already give by email into one click from where they are stuck.

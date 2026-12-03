@@ -18,6 +18,8 @@ interface AdminShellProps {
   adminTheme:    "dark" | "light";
   /** Content types the author menu shows; omitted = all (super admin's own view). */
   contentTypes?: ContentType[];
+  /** Author has done the five setup essentials: Getting Started leaves the menu. */
+  hideGettingStarted?: boolean;
   bg: { header: string; headerBorder: string };
   headerBadge?:  React.ReactNode;
   children:      React.ReactNode;
@@ -32,6 +34,7 @@ export function AdminShell({
   featureGates,
   adminTheme,
   contentTypes,
+  hideGettingStarted,
   bg,
   headerBadge,
   children,
@@ -73,6 +76,7 @@ export function AdminShell({
           featureGates={featureGates}
           adminTheme={adminTheme}
           contentTypes={contentTypes}
+          hideGettingStarted={hideGettingStarted}
         />
       </div>
 

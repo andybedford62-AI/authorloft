@@ -42,6 +42,7 @@ interface SidebarProps {
   featureGates?: Record<string, string>;
   adminTheme?:   "dark" | "light";
   contentTypes?: ContentType[];
+  hideGettingStarted?: boolean;
 }
 
 // ── Theme token helper ───────────────────────────────────────────────────────
@@ -327,12 +328,13 @@ export function AdminSidebar({
   featureGates = {},
   adminTheme = "light",
   contentTypes = ALL_CONTENT_TYPES,
+  hideGettingStarted = false,
 }: SidebarProps) {
   const pathname = usePathname();
   const platformMode = isSuperAdmin && isPlatformPath(pathname);
   const nav = useMemo(
-    () => buildAdminNav({ contentTypes, planTier, featureGates, isSuperAdmin }),
-    [contentTypes, planTier, featureGates, isSuperAdmin],
+    () => buildAdminNav({ contentTypes, planTier, featureGates, isSuperAdmin, hideGettingStarted }),
+    [contentTypes, planTier, featureGates, isSuperAdmin, hideGettingStarted],
   );
   const [unreadMessages, setUnreadMessages] = useState(0);
   const t = tokens(adminTheme);
@@ -404,6 +406,7 @@ export function AdminSidebar({
           featureGates={featureGates}
           adminTheme={adminTheme}
           contentTypes={contentTypes}
+          hideGettingStarted={hideGettingStarted}
         />
 
         {/* Super admins see one menu at a time; the page decides which. */}
@@ -448,7 +451,7 @@ export function AdminSidebar({
         ) : (
           <>
             {/* Pinned — always visible, no group */}
-            {nav.pinned.map((item) => (
+            {nav.pinned.filter((item) => item.inMenu).map((item) => (
               <NavLinkItem
                 key={item.href}
                 item={item}

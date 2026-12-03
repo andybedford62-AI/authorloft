@@ -892,6 +892,18 @@ function Shell({ children }: { children: React.ReactNode }) {
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[92vh] overflow-y-auto">
         {children}
+        {/* On every screen. New tab, so the setup window stays where they left it. */}
+        <p className="px-8 pb-6 -mt-2 text-center text-xs text-gray-400">
+          Need a hand?{" "}
+          <a
+            href="/admin/help?tab=contact&topic=setup"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-blue-600 hover:text-blue-700 underline underline-offset-2"
+          >
+            Ask us
+          </a>
+        </p>
       </div>
     </div>
   );

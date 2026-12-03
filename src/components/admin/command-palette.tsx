@@ -35,9 +35,10 @@ interface CommandPaletteProps {
   featureGates: Record<string, string>;
   adminTheme:   "dark" | "light";
   contentTypes: ContentType[];
+  hideGettingStarted?: boolean;
 }
 
-export function CommandPalette({ isSuperAdmin, planTier, featureGates, adminTheme, contentTypes }: CommandPaletteProps) {
+export function CommandPalette({ isSuperAdmin, planTier, featureGates, adminTheme, contentTypes, hideGettingStarted = false }: CommandPaletteProps) {
   const router = useRouter();
   const dark = adminTheme === "dark";
 
@@ -72,7 +73,7 @@ export function CommandPalette({ isSuperAdmin, planTier, featureGates, adminThem
   const allItems: SearchResult[] = useMemo(() => {
     // Same list as the sidebar (DISABLED removed, locked last). Pages for
     // content the author doesn't create stay searchable, marked as such.
-    const nav = buildAdminNav({ contentTypes, planTier, featureGates, isSuperAdmin });
+    const nav = buildAdminNav({ contentTypes, planTier, featureGates, isSuperAdmin, hideGettingStarted });
     const adminItems: SearchResult[] = [
       ...nav.pinned.map((it) => ({ ...it, groupLabel: "Admin" })),
       ...nav.groups.flatMap((g) => g.items.map((it) => ({ ...it, groupLabel: g.label }))),
@@ -106,7 +107,7 @@ export function CommandPalette({ isSuperAdmin, planTier, featureGates, adminThem
       });
 
     return [...adminItems, ...superItems, ...extraItems];
-  }, [isSuperAdmin, planTier, featureGates, contentTypes]);
+  }, [isSuperAdmin, planTier, featureGates, contentTypes, hideGettingStarted]);
 
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
