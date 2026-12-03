@@ -254,7 +254,7 @@ Manual (non-metric) status flag shipped Aug 9, 2026 — `Author.isFoundingMember
 
 ## Admin menu
 
-- [ ] **Hide Getting Started once set up (G)** — leaves the menu when the 5 essentials are done (email verified, bio, photo/logo, contact email, one content item); still in search. Plan: section G of `docs/ADMIN_MENU_SIMPLIFICATION_PLAN.md`. *(small)*
+- [x] **Hide Getting Started once set up (G)** — **in prod Dec 3 2026** — leaves the menu when the 5 essentials are done (email verified, bio, photo/logo, contact email, one content item); still in search. Plan: section G of `docs/ADMIN_MENU_SIMPLIFICATION_PLAN.md`. *(small)*
 - [ ] **Admin page merges (F)** — Appearance + Branding into "Design"; Search Engines + SEO Audit into "SEO". *(medium)*
 
 ---
