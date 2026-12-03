@@ -245,9 +245,9 @@ Manual (non-metric) status flag shipped Aug 9, 2026 — `Author.isFoundingMember
   - [ ] Social posts for the Christmas Special (image prompts + captions drafted Dec 2; post via Super Admin social poster, IG needs JPG). *(no code)*
 - [ ] **Simpler onboarding** — plan: `docs/ONBOARDING_SIMPLIFICATION_PLAN.md`. Only 4 of 13 signups in the last 60 days added content.
   - [x] 1 content-first setup window, bio optional; 2 Terms box on Google sign-up; 3 music step in the window; 6 PostHog step events — **in prod Dec 2 2026**
-  - [x] 4 one setup checklist (with admin menu G) — **built Dec 3 2026, on staging**
-  - [x] 5 "Need a hand? Ask us" link in the setup window — **built Dec 3 2026, on staging**
-  - [x] 7 day-14 auto-delete — **decided Dec 3 2026: stop deleting**; delete pass removed, day-7 email reworded (on staging)
+  - [x] 4 one setup checklist (with admin menu G) — **in prod Dec 3 2026**
+  - [x] 5 "Need a hand? Ask us" link in the setup window — **in prod Dec 3 2026**
+  - [x] 7 day-14 auto-delete — **decided Dec 3 2026: stop deleting**; delete pass removed, day-7 email reworded (in prod Dec 3 2026)
   - [ ] 8 email the stalled authors — list (8) and text approved Dec 3 2026; Andy sends *(no code)*
 
 ---

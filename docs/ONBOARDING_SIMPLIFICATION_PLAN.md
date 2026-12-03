@@ -1,6 +1,6 @@
 # Simpler onboarding plan (Dec 2 2026)
 
-Status: **1, 2, 3 and 6 in prod Dec 2 2026; 4, 5 and 7 built Dec 3 2026 (staging); 8 open.** Andy asked for an easier way for new authors to get up and running, because many get stuck or need help.
+Status: **1, 2, 3 and 6 in prod Dec 2 2026; 4, 5 and 7 in prod Dec 3 2026; 8 open (Andy sends the email).** Andy asked for an easier way for new authors to get up and running, because many get stuck or need help.
 
 ## What the data shows (live DB, Dec 2 2026, 24 non-admin accounts)
 

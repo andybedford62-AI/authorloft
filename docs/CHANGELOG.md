@@ -13,7 +13,7 @@ line rather than listing every commit.
 
 ---
 
-## December 3, 2026 — One setup checklist + "Need a hand?" (on staging)
+## December 3, 2026 — One setup checklist, "Need a hand?", no day-14 delete (in prod)
 
 - **One rule for "set up"** (`src/lib/setup-status.ts`): email verified, bio, photo or logo, contact email, and one book, course or music list (drafts count). Used by the dashboard, the Getting Started page and the admin menu.
 - **Dashboard "Finish setting up" card** lists only the essentials still missing, each with a "Do it" link, and stays until all five are done (it used to disappear after the first book even with no bio). Replaces the setup window's fallback card and the dashboard's unused required list; the "Next steps" card is unchanged. PostHog `onboardingComplete` now uses the same rule.
