@@ -5,6 +5,7 @@ import { Resend } from "resend";
 import { resolveAccentColor } from "@/lib/themes";
 import { sanitize } from "@/lib/sanitize";
 import { htmlToText, featuredBookTag } from "@/lib/newsletter-format";
+import { personalize } from "@/lib/newsletter-personalize";
 import {
   buildEmailHtml, htmlToPlainText,
   type FeaturedBook, type ShelfBook, type ReviewQuote, type SpecialBlock, type SocialLink,
@@ -234,13 +235,16 @@ export async function sendNewsletter(
 
     const emails = batch.map((sub) => {
       const unsubscribeUrl = `${ctx.baseUrl}/api/newsletter/unsubscribe?token=${sub.unsubscribeToken}`;
+      // {{firstName}} per recipient (escaped in the HTML body; "there" when the name is blank).
+      const subSubject = personalize(subject, sub.name, "text");
+      const subBody    = personalize(safeHtmlBody, sub.name, "html");
       return {
         from:    ctx.fromAddress,
         to:      sub.email,
-        subject,
+        subject: subSubject,
         replyTo: ctx.replyTo,
-        html:    ctx.renderFor(subject, safeHtmlBody, unsubscribeUrl),
-        text:    htmlToPlainText(safeHtmlBody) + `\n\n---\nUnsubscribe: ${unsubscribeUrl}`,
+        html:    ctx.renderFor(subSubject, subBody, unsubscribeUrl),
+        text:    htmlToPlainText(subBody) + `\n\n---\nUnsubscribe: ${unsubscribeUrl}`,
       };
     });
 
@@ -301,8 +305,10 @@ export async function sendTestNewsletter(
   const ctx = await loadEmailContext(authorId, cfg);
   if (!ctx) return { ok: false, error: "Author not found.", status: 404 };
 
-  const safeHtmlBody   = sanitize(cfg.htmlBody);
-  const subject        = `[TEST] ${cfg.subject.trim()}`;
+  // Test copies greet the author by their own first name, so {{firstName}} can be checked.
+  const testName       = ctx.author.displayName || ctx.author.name;
+  const safeHtmlBody   = personalize(sanitize(cfg.htmlBody), testName, "html");
+  const subject        = personalize(`[TEST] ${cfg.subject.trim()}`, testName, "text");
   const unsubscribeUrl = `${ctx.baseUrl}/api/newsletter/unsubscribe?token=test-email-preview`;
 
   const resend = new Resend(process.env.RESEND_API_KEY);

@@ -87,7 +87,7 @@ Early bird / founding member discount available to FREE users within a configura
 |---------|------|----------|---------|
 | **Share Tools — books & courses** (public share bar incl. phone share sheet + QR popover on book/course pages; admin share kit with tracked links, caption, QR download, "Write a post with AI"; Copy link / View live on list rows) | ✅ | ✅ | ✅ |
 | **Newsletter Signup Form** | ✅ (full campaigns) | ✅ (full campaigns) | ✅ (full campaigns) |
-| **Newsletter Campaigns** (send to subscribers; starter + saved templates, autosaved drafts, send-test-to-me, scheduled sends; Courses / Music / Blog interest tags with one-click announce for new courses, releases and posts; new-track notices for music lists, manual or opt-in daily auto) | ✅ | ✅ | ✅ |
+| **Newsletter Campaigns** (send to subscribers; starter + saved templates, autosaved drafts, send-test-to-me, `{{firstName}}` greeting (Dec 3 2026), scheduled sends; Courses / Music / Blog interest tags with one-click announce for new courses, releases and posts; new-track notices for music lists, manual or opt-in daily auto) | ✅ | ✅ | ✅ |
 | **Newsletter Integration** (3rd-party) | ❌ | ✅ (Resend, etc.) | ✅ (Resend, etc.) |
 | **Media Kit Page** (press kit for interviews, downloadable PDF with stats) | ❌ | ✅ | ✅ |
 | **Book Promo** (one-page promo image + PDF per book: cover, blurb, QR code, social links, six colour palettes; own Feature Gate `/admin/book-promo` set in Super Admin, default STANDARD; opened to all Dec 2 2026) | ❌ | ✅ | ✅ |

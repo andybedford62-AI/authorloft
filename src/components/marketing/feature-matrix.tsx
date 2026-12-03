@@ -395,7 +395,7 @@ export function buildFeatureRows(plans: FeatureMatrixPlanData[], aiCap: number, 
           tiers: { FREE: "✓ Full campaigns", STANDARD: "✓ Full campaigns", PREMIUM: "✓ Full campaigns" },
         },
         {
-          name: "Newsletter Campaigns (starter & saved templates, autosaved drafts, test send, scheduled sends, Courses / Music / Blog interest tags, one-click announce for new courses, releases & posts, new-track notices for music)",
+          name: "Newsletter Campaigns (starter & saved templates, autosaved drafts, test send, greet each subscriber by first name, scheduled sends, Courses / Music / Blog interest tags, one-click announce for new courses, releases & posts, new-track notices for music)",
           tiers: {
             FREE: free?.newsletter ? "✓" : "—",
             STANDARD: standard?.newsletter ? "✓" : "—",

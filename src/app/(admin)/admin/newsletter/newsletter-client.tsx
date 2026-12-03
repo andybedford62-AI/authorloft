@@ -699,6 +699,11 @@ export function NewsletterClient({
                     onChange={setHtmlBody}
                     placeholder="Write your newsletter here…"
                   />
+                  <p className="text-xs text-gray-400">
+                    Type {"{{firstName}}"} in the subject or body to greet each subscriber by name.
+                    If a subscriber gave no name it reads &quot;there&quot; (&quot;Hi there,&quot;), or set your own
+                    with {"{{firstName|Reader}}"}. A test send uses your own first name.
+                  </p>
                 </div>
 
                 {genres.length > 0 && (
